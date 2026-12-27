@@ -39,11 +39,15 @@ export async function loadPro() {
  *   block that `index` writes and `check` compares.
  * - `useCaseFiles(plan, { vars, config })`: returns the templates `new use-case` writes, by
  *   discipline, as `[template, destination]` pairs.
+ * - `init({ root, config, flags, plan, existing })`: returns `{ plan, settings, notes }`: the
+ *   templates `init` writes, keys added to a new config file and lines added to its report.
+ * - `embedded(directory)`: returns the diagrams written inside documents as
+ *   `{ file, name, source }`; `render` writes `<name>.svg` beside the file and `check` expects it.
  * - `initFiles`: `[[template, discipline or null, destination]]` added to `init`.
  * - `templateVars(vars, { root, config })`: extra template variables; those of the CLI win.
  *
  * @param {object | null} module The module returned by `loadPro`.
- * @returns {{ commands: object, checks: Function[], written: Function, transformIndex: Function, useCaseFiles: Function, initFiles: string[][], templateVars: Function }}
+ * @returns {{ commands: object, checks: Function[], written: Function, transformIndex: Function, useCaseFiles: Function, init: Function, embedded: Function, initFiles: string[][], templateVars: Function }}
  * The registrations, with a neutral default for each one that is missing.
  */
 export function extensionOf(module) {
@@ -53,6 +57,8 @@ export function extensionOf(module) {
     written: () => {},
     transformIndex: (block) => block,
     useCaseFiles: (plan) => plan,
+    init: ({ plan }) => ({ plan, settings: {}, notes: {} }),
+    embedded: () => [],
     initFiles: [],
     templateVars: () => ({}),
     ...module?.extension,
