@@ -115,3 +115,18 @@ test('the written hook runs after init and the index, not after check', () => {
   assert.equal(run(cli, root, 'check').status, 0);
   assert.equal(count(), 2);
 });
+
+test('the init hook changes what init writes and stores, and embedded diagrams are expected rendered', () => {
+  const cli = skill(`export const extension = {
+  init: ({ plan }) => ({ plan: plan.filter(([, discipline]) => discipline !== 'analysis'), settings: { size: 'small' }, notes: { size: 'small project' } }),
+  embedded: (base) => [{ file: base + '/README.md', name: 'flow', source: '@startuml\\nA -> B\\n@enduml\\n' }],
+};
+`);
+  const root = temporary('project');
+  const result = run(cli, root, 'init');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /size: small project/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'rup.config.json'), 'utf8')).size, 'small');
+  assert.ok(!fs.existsSync(path.join(root, 'docs/rup/02-analysis/README.md')));
+  assert.match(run(cli, root, 'check').stdout, /no rendered SVG of its "flow" diagram/);
+});

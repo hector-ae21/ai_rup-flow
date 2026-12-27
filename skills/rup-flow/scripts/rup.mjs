@@ -195,20 +195,7 @@ function cmdInit(root, config, flags) {
   fs.mkdirSync(root, { recursive: true });
   const configFile = path.join(root, CONFIG_NAME);
   if (!flags['code-root'] && !fs.existsSync(configFile) && fs.existsSync(path.join(root, 'src'))) config.codeRoot = 'src';
-  const vars = templateVars(root, config);
-  const created = [];
-  const skipped = [];
-  const unavailable = [];
-  if (!fs.existsSync(configFile)) {
-    fs.writeFileSync(configFile, JSON.stringify({
-      project: config.project, outDir: config.outDir, docLanguage: config.docLanguage,
-      codeRoot: config.codeRoot, paths: config.paths, useCaseDir: config.useCaseDir,
-      plantuml: config.plantuml, diagrams: config.diagrams, ...(pro ? { theme: config.theme } : {}),
-      ids: config.ids, targetStack: config.targetStack,
-    }, null, 2) + '\n');
-    created.push(configFile);
-  } else skipped.push(configFile);
-
+  const existing = fs.existsSync(configFile);
   const plan = [
     ['README.md', null, 'README.md'],
     ['domain/README.md', 'domain', 'README.md'],
@@ -234,13 +221,28 @@ function cmdInit(root, config, flags) {
     ['quality/open-questions.md', 'quality', 'open-questions.md'],
     ['quality/audit.md', 'quality', 'audit.md'],
   ];
-  for (const [tpl, discipline, dest] of [...plan, ...extension.initFiles]) {
+  const setup = extension.init({ root, config, flags, plan: [...plan, ...extension.initFiles], existing });
+  const vars = templateVars(root, config);
+  const created = [];
+  const skipped = [];
+  const unavailable = [];
+  if (!existing) {
+    fs.writeFileSync(configFile, JSON.stringify({
+      project: config.project, outDir: config.outDir, docLanguage: config.docLanguage,
+      codeRoot: config.codeRoot, paths: config.paths, useCaseDir: config.useCaseDir,
+      plantuml: config.plantuml, diagrams: config.diagrams, ...(pro ? { theme: config.theme } : {}),
+      ids: config.ids, targetStack: config.targetStack, ...setup.settings,
+    }, null, 2) + '\n');
+    created.push(configFile);
+  } else skipped.push(configFile);
+
+  for (const [tpl, discipline, dest] of setup.plan) {
     const base = discipline ? dirOf(root, config, discipline) : path.resolve(root, config.outDir);
     writeFromTemplate(tpl, path.join(base, dest), vars, created, skipped, unavailable, config.diagrams.language);
   }
   if (pro) fs.mkdirSync(path.join(dirOf(root, config, 'quality'), 'decisions'), { recursive: true });
   extension.written({ root, config });
-  report('init', { created: created.map((f) => rel(root, f)), skipped: skipped.map((f) => rel(root, f)), ...unavailableLine(unavailable) });
+  report('init', { ...setup.notes, created: created.map((f) => rel(root, f)), skipped: skipped.map((f) => rel(root, f)), ...unavailableLine(unavailable) });
   printTip(pro);
 }
 
@@ -294,7 +296,8 @@ function scaffoldUseCase(root, config, name, flags) {
   }
   const traceFile = path.join(dirOf(root, config, 'quality'), 'traceability.csv');
   if (fs.existsSync(traceFile) && !fs.readFileSync(traceFile, 'utf8').includes(`,${ucId},`)) {
-    const row =`${vars.requirement},${ucId},${name},${rel(root, path.join(dirOf(root, config, 'analysis'), config.useCaseDir, name))},${rel(root, path.join(dirOf(root, config, 'design'), config.useCaseDir, name))},,\n`;
+    const folderOf = (discipline) => (files[discipline]?.length ? rel(root, path.join(dirOf(root, config, discipline), config.useCaseDir, name)) : '');
+    const row = `${vars.requirement},${ucId},${name},${folderOf('analysis')},${folderOf('design')},,\n`;
     fs.appendFileSync(traceFile, row);
   }
   return { id: ucId, created: created.map((f) => rel(root, f)), skipped: skipped.map((f) => rel(root, f)), unavailable };
@@ -356,13 +359,12 @@ async function cmdRender(root, config, flags) {
   const sources = filesUnder(base, (f) => DIAGRAM_SOURCE.test(f));
   const results = { rendered: [], skipped: [], failed: [] };
   const mermaidJobs = [];
+  const inside = extension.embedded(base).map(({ file, name, source }) => ({ file, source, stem: path.join(path.dirname(file), name) }));
 
-  for (const file of sources) {
-    const text = fs.readFileSync(file, 'utf8');
+  for (const { file, source: text, stem } of [...sources.map((f) => ({ file: f, source: fs.readFileSync(f, 'utf8'), stem: f.replace(DIAGRAM_SOURCE, '') })), ...inside]) {
     const isMermaid = file.endsWith('.mmd');
     const blocks = isMermaid ? (text.trim() ? [text] : []) : planNames(text);
     if (blocks.length === 0) { results.failed.push({ file: rel(root, file), error: isMermaid ? 'empty Mermaid source' : 'no @start/@end block found' }); continue; }
-    const stem = file.replace(DIAGRAM_SOURCE, '');
     for (let i = 0; i < blocks.length; i++) {
       const target = blocks.length === 1 ? `${stem}.svg` : `${stem}-${String(i + 1).padStart(2, '0')}.svg`;
       const upToDate = fs.existsSync(target) && fs.statSync(target).mtimeMs >= fs.statSync(file).mtimeMs;
@@ -486,6 +488,13 @@ function cmdCheck(root, config, flags) {
     if (!fs.existsSync(`${stem}.svg`) && !fs.existsSync(`${stem}-01.svg`)) warnings.push(`${rel(root, file)}: no rendered SVG`);
   }
 
+  const embedded = new Set();
+  for (const { file, name } of extension.embedded(base)) {
+    const stem = path.join(path.dirname(file), name);
+    embedded.add(stem);
+    if (!fs.existsSync(`${stem}.svg`)) warnings.push(`${rel(root, file)}: no rendered SVG of its "${name}" diagram`);
+  }
+
   const imageOrLink = /!?\[[^\]]*\]\(([^)\s]+)\)/g;
   for (const file of filesUnder(base, (f) => f.endsWith('.md'))) {
     const text = fs.readFileSync(file, 'utf8');
@@ -495,7 +504,8 @@ function cmdCheck(root, config, flags) {
       if (!target || /^[a-z]+:/i.test(target) || target.startsWith('{{')) continue;
       const resolved = path.resolve(path.dirname(file), decodeURI(target));
       if (fs.existsSync(resolved)) continue;
-      const pendingRender = /\.(svg|png)$/.test(resolved) && ['.puml', '.mmd'].some((ext) => fs.existsSync(resolved.replace(/(\.preview)?\.(svg|png)$/, ext)));
+      const stem = resolved.replace(/(\.preview)?\.(svg|png)$/, '');
+      const pendingRender = stem !== resolved && (embedded.has(stem) || ['.puml', '.mmd'].some((ext) => fs.existsSync(`${stem}${ext}`)));
       (pendingRender ? warnings : errors).push(`${rel(root, file)}: ${pendingRender ? 'diagram not rendered yet' : 'broken link'} ${match[1]}`);
     }
     if (text.includes('{{')) warnings.push(`${rel(root, file)}: unresolved template placeholder`);

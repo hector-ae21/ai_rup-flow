@@ -14,6 +14,27 @@ export function encodePlantUml(text) {
   return out;
 }
 
+/** What PlantUML writes in the picture it draws instead of a diagram, when the server sends no header. */
+const ERROR_PICTURE = /Syntax Error\?|Cannot find font|has crashed\.|An error has occurred : /;
+
+/**
+ * Why the server did not draw the diagram, or null when it did. A broken source is answered with
+ * the `x-plantuml-diagram-error` header; a crash is a picture with no diagram type, so the words of
+ * a drawn diagram are never read as an error.
+ */
+function errorOf(response, body, format) {
+  const named = response.headers.get('x-plantuml-diagram-error');
+  if (named) {
+    const line = response.headers.get('x-plantuml-diagram-error-line');
+    return `PlantUML reported an error in this diagram${line ? ` at line ${line}` : ''}: ${named}`;
+  }
+  if (!response.ok) return `PlantUML server answered ${response.status}`;
+  if (format !== 'svg') return null;
+  const text = body.toString('utf8');
+  if (!/<svg[\s>]/.test(text)) return 'response is not an SVG';
+  return !text.includes('data-diagram-type') && ERROR_PICTURE.test(text) ? 'PlantUML reported an error in this diagram' : null;
+}
+
 /**
  * Renders one PlantUML source through the configured server.
  * @param {{ plantuml: { url: string, timeoutMs: number } }} config
@@ -31,11 +52,7 @@ export async function fetchDiagram(config, source, format) {
     response = await fetch(`${base}/${format}/${encodePlantUml(source)}`, options);
   }
   const body = Buffer.from(await response.arrayBuffer());
-  if (!response.ok) throw new Error(`PlantUML server answered ${response.status}`);
-  if (format === 'svg') {
-    const text = body.toString('utf8');
-    if (!/<svg[\s>]/.test(text)) throw new Error('response is not an SVG');
-    if (/Syntax Error\?|>Error<|Cannot find font/.test(text)) throw new Error('PlantUML reported a syntax error in this diagram');
-  }
+  const error = errorOf(response, body, format);
+  if (error) throw new Error(error);
   return body;
 }
