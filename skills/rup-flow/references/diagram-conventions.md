@@ -40,7 +40,7 @@ Use `top to bottom direction` by default. Use `left to right direction` only for
 | Diagram | Notes |
 | --- | --- |
 | Simplified domain model | Entities and relations, multiplicities on every relation, composition only for lifecycle dependency |
-| Specification | Composite state named after the use case, unlabeled inner states, notes narrate Actor/System |
+| Specification | Composite state named after the use case, `<<choice>>` per decision, paths marked by line style and label, short notes |
 | Analysis classes | Stereotypes `<<boundary>> <<control>> <<entity>>`, arrows pointing down |
 
 ## Naming

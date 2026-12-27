@@ -2,23 +2,29 @@
 !theme plain
 skinparam linetype polyline
 hide empty description
+top to bottom direction
 
 state "createOrder" as createOrder {
-  state " " as Basket
-  state " " as Checkout
-  state " " as Validating
-  state " " as Placed
+  state "CustomerTurn" as CustomerTurn
+  state "OrderSummary" as OrderSummary
+  state check <<choice>>
+  state "OrderPlaced" as OrderPlaced
 
-  [*] --> Basket
-  Basket --> Checkout : Customer checks out
-  Checkout --> Validating : Customer confirms
-  Validating --> Checkout : System reports a problem
-  Validating --> Placed : System creates the order
-  Placed --> [*]
+  [*] -down[bold]-> CustomerTurn
+  CustomerTurn -[bold]-> OrderSummary : check out
+  OrderSummary -[bold]-> check : confirm address
+  check -[bold]-> OrderPlaced : [lines and address valid]
+  check -up[dashed]-> CustomerTurn : error: [stock exceeded]
+  check -up[dashed]-> CustomerTurn : error: [address incomplete]
+  OrderPlaced -[bold]-> [*]
 
-  note on link
-    Actor: asks to check out
-    System: shows lines, totals and the address form
+  note right of OrderSummary
+    System: shows lines, totals
+    and the address form
+  end note
+  note right of OrderPlaced
+    System: creates the order,
+    reserves stock, shows its number
   end note
 }
 

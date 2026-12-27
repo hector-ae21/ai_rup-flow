@@ -24,7 +24,8 @@ export const extension = {
     },
     init: { usage: 'init            replaced', run() { throw new Error('a built-in command was replaced'); } },
   },
-  checks: [({ root, flags, errors, warnings }) => {
+  checks: [({ root, flags, errors, warnings, advice }) => {
+    if (fs.existsSync(path.join(root, 'advise'))) advice.push('advice from the extension');
     (flags.strict ? errors : warnings).push('seen by the extension');
     if (fs.existsSync(path.join(root, 'broken'))) errors.push('broken marker');
   }],
@@ -88,4 +89,17 @@ test('a module without registrations, or none, leaves the command line as it is'
     assert.doesNotMatch(run(cli, root, 'greet').stdout, /Extension commands|name:/);
   }
   assert.equal(run(plain, temporary('project'), 'help').stdout, run(plain, temporary('project'), 'greet').stdout);
+});
+
+test('advice is printed and never fails, not even with --strict', () => {
+  const cli = skill("export const extension = { checks: [({ advice }) => { advice.push('a suggestion'); }] };\n");
+  const root = temporary('project');
+  assert.equal(run(cli, root, 'init').status, 0);
+  assert.equal(run(cli, root, 'new', 'use-case', 'createOrder').status, 0);
+  const plain = skill();
+  const strict = run(plain, root, 'check', '--strict').status;
+  const result = run(cli, root, 'check', '--strict');
+  assert.match(result.stdout, /advice: 1\n {2}- a suggestion/);
+  assert.equal(result.status, strict);
+  assert.doesNotMatch(run(plain, root, 'check').stdout, /advice/);
 });

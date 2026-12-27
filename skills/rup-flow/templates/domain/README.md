@@ -27,4 +27,4 @@ What business problem this model covers and which part of the system it feeds.
 | --- | --- | --- | --- |
 | RN-001 | | | |
 
-> The ranked domain model (levels of importance, attributes, multiplicities) and the entity lifecycles are part of [rup-flow Pro]({{proUrl}}).
+> The ranked domain model (levels of importance, attributes) and the entity lifecycles are part of [rup-flow Pro]({{proUrl}}).

@@ -5,6 +5,7 @@ The free edition produces the simplified domain model: entities and the relation
 ## Producing the diagram
 
 - File `domain-model-simple.puml`; entities and relations only.
+- Multiplicities on both ends of every relation.
 - `top to bottom direction`. Choose relations by meaning: composition only when the part cannot live without the whole.
 - Keep it to 12 entities or fewer; split before squeezing. See [diagram-conventions](diagram-conventions.md).
 
@@ -18,4 +19,4 @@ IDs `RN-xxx`, written as a testable sentence, with the entities they constrain a
 
 ## Not included
 
-The ranked domain model (levels of importance, full attributes, multiplicities) and the entity lifecycles are part of rup-flow Pro.
+The ranked domain model (levels of importance, full attributes) and the entity lifecycles are part of rup-flow Pro.

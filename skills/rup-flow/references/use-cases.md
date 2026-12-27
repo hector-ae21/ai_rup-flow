@@ -29,10 +29,15 @@ Front matter of a requirements card: `title`, `actor` (comma separated for sever
 
 ## Specification diagram
 
-- A composite state named after the use case; inner states without visible label.
-- Transitions are the events of the conversation; notes on transitions narrate what the Actor does and what the System answers.
-- Error and cancel paths are explicit transitions.
+- A composite state named after the use case; inner states say whose turn it is or what is shown.
+- Transitions are the events of the conversation, with a `<<choice>>` for each decision and the condition on every branch.
+- The line style and the label mark the path: `-[bold]->` main, `-[dashed]->` failure (label `error: ...`), `-[dotted]->` cancel (label `cancel`).
+- Conditions and system answers go in notes of one or two lines.
 - The card flows and the diagram must describe the same paths; if they diverge the specification wins and the card is corrected.
+
+## Include and extend
+
+`includes` is only for behavior that runs every time. Optional or conditional behavior is `extends`, declared by the extending card.
 
 ## Actors and catalogue
 

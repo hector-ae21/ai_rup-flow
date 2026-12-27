@@ -9,7 +9,7 @@ class CoreEntity
 class StructuralEntity
 class DetailEntity
 
-CoreEntity *-- StructuralEntity
-StructuralEntity o-- DetailEntity
+CoreEntity "1" *-down- "0..*" StructuralEntity
+StructuralEntity "1" o-down- "0..*" DetailEntity
 
 @enduml

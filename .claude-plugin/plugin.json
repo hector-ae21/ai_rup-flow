@@ -1,7 +1,7 @@
 {
   "name": "rup-flow",
   "displayName": "rup-flow",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Turn requirements into a RUP domain model, use cases and analysis documentation with PlantUML diagrams.",
   "author": { "name": "hector-ae21", "url": "https://github.com/hector-ae21" },
   "homepage": "https://hector-ae21.github.io/ai_rup-flow-docs/",
