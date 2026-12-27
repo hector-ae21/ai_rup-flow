@@ -19,12 +19,12 @@ What business problem this model covers and which part of the system it feeds.
 
 | Entity | Definition | Key attributes | Source |
 | --- | --- | --- | --- |
-| | | | confirmed / assumed |
+| | | | |
 
 ## Business rules
 
 | ID | Rule | Entities | Source |
 | --- | --- | --- | --- |
-| RN-001 | | | |
+| | | | |
 
 > The ranked domain model (levels of importance, attributes) and the entity lifecycles are part of [rup-flow Pro]({{proUrl}}).

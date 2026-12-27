@@ -11,13 +11,13 @@ sourceOfTruth: model
 
 | ID | Requirement | Priority | Origin | Confirmed by | Use cases |
 | --- | --- | --- | --- | --- | --- |
-| RF-001 | | | | | |
+| | | | | | |
 
 ## Non-functional
 
 | ID | Quality attribute | Requirement | Measure | Priority |
 | --- | --- | --- | --- | --- |
-| RNF-001 | | | | |
+| | | | | |
 
 ## Business rules
 

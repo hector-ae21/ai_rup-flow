@@ -9,4 +9,6 @@ sourceOfTruth: model
 
 | Actor | Type | Goal | Related use cases |
 | --- | --- | --- | --- |
-| | Primary / Secondary / System | | |
+| | | | |
+
+Type: Primary, Secondary or System.

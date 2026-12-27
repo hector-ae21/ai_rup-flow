@@ -11,13 +11,7 @@ export const VERSION = /^\s+version:\s*"?([^"\r\n]+)"?/m.exec(fs.readFileSync(pa
 
 const PRO_ENTRY = path.join(SKILL_DIR, 'scripts', 'pro', 'index.mjs');
 
-const TIPS = {
-  init: 'Pro also creates the ranked domain model, design, implementation, traceability, audit and quality artifacts.',
-  newUseCase: 'Pro also scaffolds the analysis, design and implementation cards, with collaboration, sequence and wireframes.',
-  render: 'Pro renders with eight palettes or your own colors, Mermaid, PNG previews and an interactive explorer.',
-  check: 'Pro adds traceability, drift and audit checks across analysis, design and code.',
-  index: 'Pro also draws the use-case diagrams, general and per actor.',
-};
+const TIP = 'Pro also creates the ranked domain model, design, implementation, traceability, audit and quality artifacts.';
 
 /**
  * Loads the Pro extension when it is installed next to the free CLI.
@@ -33,25 +27,32 @@ export async function loadPro() {
  *
  * - `commands`: `{ name: { usage, run(context) } }`. `usage` is its line in the help text. `context`
  *   holds `root`, `config`, `flags`, `args` (the arguments after the name), `report`, `fail`, `rel`,
- *   `dirOf(discipline)`, `writeIndex()` and `writeTemplate(template, destination, vars)`, which never
- *   overwrites and returns `{ created, skipped, unavailable }`. A built-in command cannot be replaced.
+ *   `dirOf(discipline)`, `writeIndex()`, `writeTemplate(template, destination, vars)`, which never
+ *   overwrites and returns `{ created, skipped, unavailable }`, and `newUseCase(name, flags)`, which
+ *   does what `new use-case` does except the index and returns `{ id, created, skipped, unavailable }`.
+ *   A name of the form `new <kind>` adds a kind to `new`. A built-in command cannot be replaced.
  * - `checks`: `[({ root, config, flags, errors, warnings, advice }) => void]`, run by `check`; they
  *   add to or rewrite the lists. `advice` is printed and never fails, not even with `--strict`.
  *   Synchronous.
+ * - `written({ root, config })`: called after `init` or the index has written the documentation.
  * - `transformIndex(block, { cases, config, requirementsDir })`: returns the generated use-case
  *   block that `index` writes and `check` compares.
+ * - `useCaseFiles(plan, { vars, config })`: returns the templates `new use-case` writes, by
+ *   discipline, as `[template, destination]` pairs.
  * - `initFiles`: `[[template, discipline or null, destination]]` added to `init`.
  * - `templateVars(vars, { root, config })`: extra template variables; those of the CLI win.
  *
  * @param {object | null} module The module returned by `loadPro`.
- * @returns {{ commands: object, checks: Function[], transformIndex: Function, initFiles: string[][], templateVars: Function }}
+ * @returns {{ commands: object, checks: Function[], written: Function, transformIndex: Function, useCaseFiles: Function, initFiles: string[][], templateVars: Function }}
  * The registrations, with a neutral default for each one that is missing.
  */
 export function extensionOf(module) {
   return {
     commands: {},
     checks: [],
+    written: () => {},
     transformIndex: (block) => block,
+    useCaseFiles: (plan) => plan,
     initFiles: [],
     templateVars: () => ({}),
     ...module?.extension,
@@ -63,9 +64,9 @@ export function proNotice(feature) {
   return `${feature} is part of rup-flow Pro: ${PRO_URL}`;
 }
 
-/** Prints the contextual Pro tip of a command; the free edition only. */
-export function printTip(pro, topic) {
-  if (!pro && TIPS[topic]) console.log(`\nTip: ${TIPS[topic]} ${PRO_URL}`);
+/** Prints the Pro tip shown by `init`; the free edition only. */
+export function printTip(pro) {
+  if (!pro) console.log(`\nTip: ${TIP} ${PRO_URL}`);
 }
 
 /** The catalogue of artifacts and capabilities, with the edition each belongs to. */

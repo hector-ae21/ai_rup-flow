@@ -80,6 +80,25 @@ function requireProFlags(flags) {
   if (used) fail(proNotice(PRO_FLAGS[used] ?? 'Custom colors'));
 }
 
+/** The nearest directory, from the given one upwards, that holds the config file; null when none does. */
+function projectRoot(start) {
+  for (let dir = start; ; dir = path.dirname(dir)) {
+    if (fs.existsSync(path.join(dir, CONFIG_NAME))) return dir;
+    if (path.dirname(dir) === dir) return null;
+  }
+}
+
+/** Fails a command that works on a project when there is none. */
+function requireProject(root, command, sub, flags) {
+  const builtIn = ['init', 'server', 'health', 'themes', 'editions', 'version', 'instructions', 'config'];
+  const needsProject = ['new', 'render', 'index', 'check'].includes(command)
+    || (pro && (command === 'explore' || (command === 'scan' && flags.write)))
+    || (Object.hasOwn(extension.commands, command ?? '') && !builtIn.includes(command));
+  if (!needsProject || fs.existsSync(path.join(root, CONFIG_NAME))) return;
+  const searched = flags.root === undefined ? ' or any directory above it' : '';
+  fail(`No ${CONFIG_NAME} found in ${root}${searched}. Run "init" at the project root first, or pass --root <dir>.`);
+}
+
 function loadConfig(root, flags) {
   requireProFlags(flags);
   const file = path.join(root, CONFIG_NAME);
@@ -172,13 +191,14 @@ function unavailableLine(unavailable) {
   return pro ? {} : { 'available in Pro': `${unavailable.length} artifact(s), see "editions"` };
 }
 
-function cmdInit(root, config) {
+function cmdInit(root, config, flags) {
   fs.mkdirSync(root, { recursive: true });
+  const configFile = path.join(root, CONFIG_NAME);
+  if (!flags['code-root'] && !fs.existsSync(configFile) && fs.existsSync(path.join(root, 'src'))) config.codeRoot = 'src';
   const vars = templateVars(root, config);
   const created = [];
   const skipped = [];
   const unavailable = [];
-  const configFile = path.join(root, CONFIG_NAME);
   if (!fs.existsSync(configFile)) {
     fs.writeFileSync(configFile, JSON.stringify({
       project: config.project, outDir: config.outDir, docLanguage: config.docLanguage,
@@ -219,8 +239,9 @@ function cmdInit(root, config) {
     writeFromTemplate(tpl, path.join(base, dest), vars, created, skipped, unavailable, config.diagrams.language);
   }
   if (pro) fs.mkdirSync(path.join(dirOf(root, config, 'quality'), 'decisions'), { recursive: true });
+  extension.written({ root, config });
   report('init', { created: created.map((f) => rel(root, f)), skipped: skipped.map((f) => rel(root, f)), ...unavailableLine(unavailable) });
-  printTip(pro, 'init');
+  printTip(pro);
 }
 
 function nextUseCaseId(root, config) {
@@ -235,15 +256,18 @@ function nextUseCaseId(root, config) {
   return `${prefix}-${String(max + 1).padStart(3, '0')}`;
 }
 
-function cmdNewUseCase(root, config, name, flags) {
-  if (!name || !/^[A-Za-z][A-Za-z0-9]*$/.test(name)) fail('Use a camelCase name made of letters and digits, e.g. createOrder.');
+const USE_CASE_NAME = /^[A-Za-z][A-Za-z0-9]*$/;
+
+/** Writes the cards of one use case and its traceability row, without overwriting; the index is left to the caller. */
+function scaffoldUseCase(root, config, name, flags) {
+  if (!name || !USE_CASE_NAME.test(name)) fail('Use a camelCase name made of letters and digits, e.g. createOrder.');
   const wanted = String(flags.discipline ?? 'requirements,analysis,design,implementation').split(',');
   const ucId = flags.id ?? nextUseCaseId(root, config);
   const vars = templateVars(root, config, {
     ucName: name, ucId, ucTitle: flags.title ?? name, actor: flags.actor ?? 'Actor',
     ucPackage: flags.package ?? 'General', ucGoal: flags.goal ?? '',
     ucIncludes: flags.includes ?? '', ucExtends: flags.extends ?? '',
-    requirement: flags.requirement ?? `${config.ids.requirement}-001`,
+    requirement: flags.requirement ?? '', ucInterface: flags.interface ?? '',
     requirementsLink: `../../../${config.paths.requirements}/${config.useCaseDir}/${name}`,
     analysisLink: `../../../${config.paths.analysis}/${config.useCaseDir}/${name}`,
     designLink: `../../../${config.paths.design}/${config.useCaseDir}/${name}`,
@@ -261,8 +285,9 @@ function cmdNewUseCase(root, config, name, flags) {
   const created = [];
   const skipped = [];
   const unavailable = [];
+  const files = extension.useCaseFiles(plan, { vars, config });
   for (const discipline of wanted) {
-    for (const [tpl, dest] of plan[discipline] ?? []) {
+    for (const [tpl, dest] of files[discipline] ?? []) {
       const target = path.join(dirOf(root, config, discipline), config.useCaseDir, name, dest);
       writeFromTemplate(tpl, target, vars, created, skipped, unavailable, config.diagrams.language);
     }
@@ -272,9 +297,12 @@ function cmdNewUseCase(root, config, name, flags) {
     const row =`${vars.requirement},${ucId},${name},${rel(root, path.join(dirOf(root, config, 'analysis'), config.useCaseDir, name))},${rel(root, path.join(dirOf(root, config, 'design'), config.useCaseDir, name))},,\n`;
     fs.appendFileSync(traceFile, row);
   }
-  const indexed = writeIndex(root, config);
-  report('new use-case', { id: ucId, created: created.map((f) => rel(root, f)), skipped: skipped.map((f) => rel(root, f)), index: indexed, ...unavailableLine(unavailable) });
-  printTip(pro, 'newUseCase');
+  return { id: ucId, created: created.map((f) => rel(root, f)), skipped: skipped.map((f) => rel(root, f)), unavailable };
+}
+
+function cmdNewUseCase(root, config, name, flags) {
+  const { id, created, skipped, unavailable } = scaffoldUseCase(root, config, name, flags);
+  report('new use-case', { id, created, skipped, index: writeIndex(root, config), ...unavailableLine(unavailable) });
 }
 
 /** The generated use-case block, as the extension leaves it. */
@@ -294,12 +322,12 @@ function writeIndex(root, config) {
   for (const stale of fs.readdirSync(reqDir).filter((f) => /^use-case(-overview|s-[a-z0-9_]+)\.(puml|mmd)$/.test(f) && !keep.has(f))) fs.rmSync(path.join(reqDir, stale));
   for (const file of files) fs.writeFileSync(path.join(reqDir, file.name), file.content);
   fs.writeFileSync(readmeFile, applyIndex(fs.readFileSync(readmeFile, 'utf8'), useCaseBlock(cases, config, reqDir)));
+  extension.written({ root, config });
   return `${cases.length} use case(s), ${files.length} diagram source(s)`;
 }
 
 function cmdIndex(root, config) {
   report('index', { updated: writeIndex(root, config) });
-  printTip(pro, 'index');
 }
 
 function planNames(source) {
@@ -363,7 +391,6 @@ async function cmdRender(root, config, flags) {
   if (!results.failed.length && fs.existsSync(outRoot)) fs.writeFileSync(stateFile, JSON.stringify({ theme: hash }) + '\n');
   if (config.diagrams.outputs.includes('html')) results.explorer = [cmdExplore(root, config, true)];
   report('render', results);
-  printTip(pro, 'render');
   if (results.failed.length) process.exitCode = 1;
 }
 
@@ -512,7 +539,7 @@ function cmdCheck(root, config, flags) {
     }
     for (const row of rows) {
       header.forEach((column, index) => {
-        if (['code', 'test'].includes(column) && !row[index]) warnings.push(`traceability ${row[1] || row[0]}: empty "${column}"`);
+        if (['requirement', 'code', 'test'].includes(column) && !row[index]) warnings.push(`traceability ${row[1] || row[0]}: empty "${column}"`);
       });
     }
   } else if (pro) warnings.push('traceability.csv not found');
@@ -520,7 +547,6 @@ function cmdCheck(root, config, flags) {
   for (const check of extension.checks) check({ root, config, flags, errors, warnings, advice });
 
   report('check', { errors, warnings, ...(advice.length && { advice }) });
-  printTip(pro, 'check');
   if (errors.length || (flags.strict && warnings.length)) process.exitCode = 1;
 }
 
@@ -539,6 +565,7 @@ async function runExtensionCommand(command, context) {
     rel: (file) => rel(root, file),
     dirOf: (discipline) => dirOf(root, config, discipline),
     writeIndex: () => writeIndex(root, config),
+    newUseCase: (name, useCaseFlags) => scaffoldUseCase(root, config, name, useCaseFlags),
     writeTemplate: (template, destination, vars = {}) => {
       const result = { created: [], skipped: [], unavailable: [] };
       writeFromTemplate(template, destination, templateVars(root, config, vars), result.created, result.skipped, result.unavailable, config.diagrams.language);
@@ -597,6 +624,9 @@ const BASE_USAGE = pro?.usage ?? `rup-flow CLI (free edition)
   health                       verify the PlantUML server renders
   config                       print the resolved configuration
 
+The project is the nearest directory with rup.config.json, from the current one upwards.
+init takes --code-root <dir>; without it, src when that folder exists.
+
 Common flags: --root <dir> --out <docs dir> --lang <code> --project <name>
               --plantuml-url <url> --force
 New use case: --title <text> --actor <names> --package <name> --goal <text> --requirement <id>
@@ -610,14 +640,16 @@ const USAGE = EXTRA_USAGE.length ? [BASE_USAGE, '', 'Extension commands:', ...EX
 
 const { positional, flags } = parseArgs(process.argv.slice(2));
 const [command, sub] = positional;
-const root = path.resolve(String(flags.root ?? process.cwd()));
+const root = flags.root === undefined ? projectRoot(process.cwd()) ?? process.cwd() : path.resolve(String(flags.root));
+requireProject(root, command, sub, flags);
 const config = loadConfig(root, flags);
 
 switch (command) {
-  case 'init': cmdInit(root, config); break;
+  case 'init': cmdInit(root, config, flags); break;
   case 'new':
-    if (sub !== 'use-case') fail(USAGE);
-    cmdNewUseCase(root, config, positional[2], flags);
+    if (sub === 'use-case') cmdNewUseCase(root, config, positional[2], flags);
+    else if (Object.hasOwn(extension.commands, `new ${sub}`)) await runExtensionCommand(extension.commands[`new ${sub}`], { root, config, flags, args: positional.slice(2) });
+    else fail(!pro && sub === 'use-cases' ? proNotice('Creating use cases from a CSV file') : USAGE);
     break;
   case 'render': await cmdRender(root, config, flags); break;
   case 'explore': cmdExplore(root, config); break;
