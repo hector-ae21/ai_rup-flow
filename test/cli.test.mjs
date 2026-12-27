@@ -86,7 +86,7 @@ test('check passes on a fresh project and fails on broken links and unbalanced d
   run(root, 'new', 'use-case', 'createOrder');
   const clean = run(root, 'check');
   assert.equal(clean.status, 0, clean.stdout);
-  assert.match(clean.stdout, /Tip: /);
+  assert.doesNotMatch(clean.stdout, /Tip: /);
 
   const card = path.join(root, 'docs/rup/01-requirements/use-cases/createOrder/README.md');
   fs.appendFileSync(card, '\n[missing](./nope.md)\n');

@@ -10,13 +10,13 @@ state "{{ucName}}" as {{ucName}} {
   state "Result" as Result
 
   [*] -down[bold]-> ActorTurn : open
-  ActorTurn -[bold]-> check : submit
-  check -[bold]-> Result : [valid]
-  check -[dashed]-> ActorTurn : error: [invalid]
-  ActorTurn -[dotted]-> [*] : cancel
-  Result -[bold]-> [*]
+  ActorTurn -down[bold]-> check : submit
+  check -down[bold]-> Result : [valid]
+  check -up[dashed]-> ActorTurn : error: [invalid]
+  ActorTurn -down[dotted]-> [*] : cancel
+  Result -down[bold]-> [*]
 
-  note right of check
+  note right of ActorTurn
     System: checks the data
   end note
 }

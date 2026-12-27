@@ -103,3 +103,15 @@ test('advice is printed and never fails, not even with --strict', () => {
   assert.equal(result.status, strict);
   assert.doesNotMatch(run(plain, root, 'check').stdout, /advice/);
 });
+
+test('the written hook runs after init and the index, not after check', () => {
+  const cli = skill("import fs from 'node:fs';\nimport path from 'node:path';\nexport const extension = { written: ({ root }) => fs.appendFileSync(path.join(root, 'written'), 'x') };\n");
+  const root = temporary('project');
+  const count = () => fs.readFileSync(path.join(root, 'written'), 'utf8').length;
+  assert.equal(run(cli, root, 'init').status, 0);
+  assert.equal(count(), 1);
+  assert.equal(run(cli, root, 'index').status, 0);
+  assert.equal(count(), 2);
+  assert.equal(run(cli, root, 'check').status, 0);
+  assert.equal(count(), 2);
+});

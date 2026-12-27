@@ -55,7 +55,7 @@ Why the actor does this and where it fits in the business.
 
 | ID | Rule |
 | --- | --- |
-| RN-001 | |
+| | |
 
 ## Specification
 

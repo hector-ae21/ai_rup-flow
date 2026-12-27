@@ -32,7 +32,8 @@ Front matter of a requirements card: `title`, `actor` (comma separated for sever
 - A composite state named after the use case; inner states say whose turn it is or what is shown.
 - Transitions are the events of the conversation, with a `<<choice>>` for each decision and the condition on every branch.
 - The line style and the label mark the path: `-[bold]->` main, `-[dashed]->` failure (label `error: ...`), `-[dotted]->` cancel (label `cancel`).
-- Conditions and system answers go in notes of one or two lines.
+- Conditions and system answers go in notes of one or two lines, on the state of the turn they answer.
+- Give every transition a direction so the layout reads from top to bottom: `-down` to move forward, `-up` to go back (`check -up[dashed]-> ActorTurn`).
 - The card flows and the diagram must describe the same paths; if they diverge the specification wins and the card is corrected.
 
 ## Include and extend
