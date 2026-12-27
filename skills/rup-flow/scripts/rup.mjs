@@ -3,12 +3,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { PRO_URL, SKILL_DIR, VERSION, loadPro, printTip, proNotice, readCatalog } from './lib/edition.mjs';
+import { PRO_URL, SKILL_DIR, VERSION, extensionOf, loadPro, printTip, proNotice, readCatalog } from './lib/edition.mjs';
 import { FREE_COMMANDS, INSTRUCTION_TARGETS, writeInstructions } from './lib/instructions.mjs';
 import { fetchDiagram } from './lib/plantuml.mjs';
 import { applyIndex, indexBlock, navigation, readUseCases } from './lib/usecases.mjs';
 
 const pro = await loadPro();
+const extension = extensionOf(pro);
 const DIAGRAM_SOURCE = pro ? /\.(puml|plantuml|mmd)$/ : /\.(puml|plantuml)$/;
 const RENDER_STATE = '.rup-render-state.json';
 const TEMPLATES = path.join(SKILL_DIR, 'templates');
@@ -91,7 +92,7 @@ function loadConfig(root, flags) {
   if (flags['diagram-language']) config.diagrams.language = String(flags['diagram-language']);
   if (flags.outputs) config.diagrams.outputs = String(flags.outputs).split(',').map((s) => s.trim()).filter(Boolean);
   if (flags['preview-png'] && !config.diagrams.outputs.includes('png')) config.diagrams.outputs = [...config.diagrams.outputs, 'png'];
-  if (pro) pro.applyThemeFlags(config, flags);
+  pro?.applyThemeFlags?.(config, flags);
   if (!['plantuml', 'mermaid'].includes(config.diagrams.language)) fail(`diagrams.language must be plantuml or mermaid, got "${config.diagrams.language}"`);
   const badOutput = config.diagrams.outputs.find((o) => !['svg', 'png', 'html'].includes(o));
   if (badOutput) fail(`diagrams.outputs accepts svg, png and html, got "${badOutput}"`);
@@ -127,7 +128,7 @@ function fill(text, vars) {
 
 /** The content of a template, or null when it is not installed. */
 function readTemplate(templateRel) {
-  if (pro) return pro.readTemplate(SKILL_DIR, `templates/${templateRel}`);
+  if (pro?.readTemplate) return pro.readTemplate(SKILL_DIR, `templates/${templateRel}`);
   const file = path.join(TEMPLATES, templateRel);
   return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
 }
@@ -155,7 +156,7 @@ function rel(root, file) {
 }
 
 function templateVars(root, config, extra = {}) {
-  return {
+  const vars = {
     project: config.project,
     date: new Date().toISOString().slice(0, 10),
     language: config.docLanguage,
@@ -164,6 +165,7 @@ function templateVars(root, config, extra = {}) {
     proUrl: PRO_URL,
     ...extra,
   };
+  return { ...extension.templateVars(vars, { root, config }), ...vars };
 }
 
 function unavailableLine(unavailable) {
@@ -212,7 +214,7 @@ function cmdInit(root, config) {
     ['quality/open-questions.md', 'quality', 'open-questions.md'],
     ['quality/audit.md', 'quality', 'audit.md'],
   ];
-  for (const [tpl, discipline, dest] of plan) {
+  for (const [tpl, discipline, dest] of [...plan, ...extension.initFiles]) {
     const base = discipline ? dirOf(root, config, discipline) : path.resolve(root, config.outDir);
     writeFromTemplate(tpl, path.join(base, dest), vars, created, skipped, unavailable, config.diagrams.language);
   }
@@ -275,17 +277,23 @@ function cmdNewUseCase(root, config, name, flags) {
   printTip(pro, 'newUseCase');
 }
 
+/** The generated use-case block, as the extension leaves it. */
+function useCaseBlock(cases, config, requirementsDir) {
+  const block = indexBlock(cases, config, pro?.overviewFiles ? 'use-case-overview' : null);
+  return extension.transformIndex(block, { cases, config, requirementsDir });
+}
+
 function writeIndex(root, config) {
   const base = path.resolve(root, config.outDir);
   const cases = readUseCases(base, config);
   const reqDir = dirOf(root, config, 'requirements');
   const readmeFile = path.join(reqDir, 'README.md');
   if (!fs.existsSync(readmeFile)) return 'requirements README not found; run init';
-  const files = cases.length && pro ? pro.overviewFiles(cases, config.project, config.diagrams.language) : [];
+  const files = cases.length && pro?.overviewFiles ? pro.overviewFiles(cases, config.project, config.diagrams.language) : [];
   const keep = new Set(files.map((f) => f.name));
   for (const stale of fs.readdirSync(reqDir).filter((f) => /^use-case(-overview|s-[a-z0-9_]+)\.(puml|mmd)$/.test(f) && !keep.has(f))) fs.rmSync(path.join(reqDir, stale));
   for (const file of files) fs.writeFileSync(path.join(reqDir, file.name), file.content);
-  fs.writeFileSync(readmeFile, applyIndex(fs.readFileSync(readmeFile, 'utf8'), indexBlock(cases, config, pro ? 'use-case-overview' : null)));
+  fs.writeFileSync(readmeFile, applyIndex(fs.readFileSync(readmeFile, 'utf8'), useCaseBlock(cases, config, reqDir)));
   return `${cases.length} use case(s), ${files.length} diagram source(s)`;
 }
 
@@ -469,7 +477,7 @@ function cmdCheck(root, config, flags) {
   const requirementsReadme = path.join(dirOf(root, config, 'requirements'), 'README.md');
   if (fs.existsSync(requirementsReadme)) {
     const cases = readUseCases(path.resolve(root, config.outDir), config);
-    const expected = indexBlock(cases, config, pro ? 'use-case-overview' : null);
+    const expected = useCaseBlock(cases, config, path.dirname(requirementsReadme));
     const actual = fs.readFileSync(requirementsReadme, 'utf8');
     if (cases.length && !actual.replace(/\r\n/g, '\n').includes(expected.replace(/\r\n/g, '\n'))) warnings.push(`${rel(root, requirementsReadme)}: use-case index is stale, run "index"`);
   }
@@ -508,6 +516,8 @@ function cmdCheck(root, config, flags) {
     }
   } else if (pro) warnings.push('traceability.csv not found');
 
+  for (const check of extension.checks) check({ root, config, flags, errors, warnings });
+
   report('check', { errors, warnings });
   printTip(pro, 'check');
   if (errors.length || (flags.strict && warnings.length)) process.exitCode = 1;
@@ -516,6 +526,24 @@ function cmdCheck(root, config, flags) {
 function cmdScan(root, config, flags) {
   if (!pro) fail(proNotice('Code to RUP (scan and reverse engineering)'));
   pro.scanCode({ root, config, flags, walk, rel, implementationDir: dirOf(root, config, 'implementation') });
+}
+
+/** Runs a command registered by the extension with the helpers of the CLI. */
+async function runExtensionCommand(command, context) {
+  const { root, config } = context;
+  await command.run({
+    ...context,
+    report,
+    fail,
+    rel: (file) => rel(root, file),
+    dirOf: (discipline) => dirOf(root, config, discipline),
+    writeIndex: () => writeIndex(root, config),
+    writeTemplate: (template, destination, vars = {}) => {
+      const result = { created: [], skipped: [], unavailable: [] };
+      writeFromTemplate(template, destination, templateVars(root, config, vars), result.created, result.skipped, result.unavailable, config.diagrams.language);
+      return result;
+    },
+  });
 }
 
 function cmdServer(action, config) {
@@ -553,7 +581,7 @@ function fail(message) {
   process.exit(1);
 }
 
-const USAGE = pro?.usage ?? `rup-flow CLI (free edition)
+const BASE_USAGE = pro?.usage ?? `rup-flow CLI (free edition)
 
   init                         create config and the documentation skeleton (domain, requirements, analysis)
   new use-case <camelName>     scaffold the requirements card and the specification diagram, refresh the index
@@ -575,6 +603,9 @@ New use case: --title <text> --actor <names> --package <name> --goal <text> --re
 
 Themes, Mermaid, PNG previews, the interactive explorer, design and implementation artifacts,
 traceability, code to RUP and RUP to code: rup-flow Pro, ${PRO_URL}`;
+
+const EXTRA_USAGE = Object.values(extension.commands).map((command) => `  ${command.usage}`);
+const USAGE = EXTRA_USAGE.length ? [BASE_USAGE, '', 'Extension commands:', ...EXTRA_USAGE].join('\n') : BASE_USAGE;
 
 const { positional, flags } = parseArgs(process.argv.slice(2));
 const [command, sub] = positional;
@@ -603,5 +634,7 @@ switch (command) {
   case 'server': cmdServer(sub === 'down' ? 'down' : 'up', config); break;
   case 'health': await cmdHealth(config); break;
   case 'config': console.log(JSON.stringify(config, null, 2)); break;
-  default: console.log(USAGE);
+  default:
+    if (Object.hasOwn(extension.commands, command ?? '')) await runExtensionCommand(extension.commands[command], { root, config, flags, args: positional.slice(1) });
+    else console.log(USAGE);
 }

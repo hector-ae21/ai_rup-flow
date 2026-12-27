@@ -33,7 +33,7 @@ There are no runtime dependencies and nothing to install.
 
 ## Editions
 
-- rup-flow Pro is a separate product that builds on this one. It plugs in through `scripts/pro/index.mjs`, which the CLI loads when it exists; that folder is never committed here.
+- rup-flow Pro is a separate product that builds on this one. It plugs in through `scripts/pro/index.mjs`, which the CLI loads when it exists; that folder is never committed here. What such a module can register is documented on `extensionOf` in `scripts/lib/edition.mjs`.
 - A capability that is not part of this edition must stop with `proNotice(...)` (exit 1) or be listed in the `available in Pro` line, never fail silently and never be reimplemented here.
 - Every new artifact or capability gets an entry in `editions.json` with its `tier`. `npm run validate` rejects Pro templates.
 - Generated documents and CLI output point to Pro where something is not included. Keep the wording factual and short.
