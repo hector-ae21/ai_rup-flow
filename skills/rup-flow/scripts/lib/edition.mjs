@@ -28,6 +28,35 @@ export async function loadPro() {
   return import(pathToFileURL(PRO_ENTRY).href);
 }
 
+/**
+ * What an extension module registers through its optional `extension` export:
+ *
+ * - `commands`: `{ name: { usage, run(context) } }`. `usage` is its line in the help text. `context`
+ *   holds `root`, `config`, `flags`, `args` (the arguments after the name), `report`, `fail`, `rel`,
+ *   `dirOf(discipline)`, `writeIndex()` and `writeTemplate(template, destination, vars)`, which never
+ *   overwrites and returns `{ created, skipped, unavailable }`. A built-in command cannot be replaced.
+ * - `checks`: `[({ root, config, flags, errors, warnings }) => void]`, run by `check`; they add to
+ *   or rewrite the two lists. Synchronous.
+ * - `transformIndex(block, { cases, config, requirementsDir })`: returns the generated use-case
+ *   block that `index` writes and `check` compares.
+ * - `initFiles`: `[[template, discipline or null, destination]]` added to `init`.
+ * - `templateVars(vars, { root, config })`: extra template variables; those of the CLI win.
+ *
+ * @param {object | null} module The module returned by `loadPro`.
+ * @returns {{ commands: object, checks: Function[], transformIndex: Function, initFiles: string[][], templateVars: Function }}
+ * The registrations, with a neutral default for each one that is missing.
+ */
+export function extensionOf(module) {
+  return {
+    commands: {},
+    checks: [],
+    transformIndex: (block) => block,
+    initFiles: [],
+    templateVars: () => ({}),
+    ...module?.extension,
+  };
+}
+
 /** One line telling the user that a capability belongs to Pro. */
 export function proNotice(feature) {
   return `${feature} is part of rup-flow Pro: ${PRO_URL}`;
