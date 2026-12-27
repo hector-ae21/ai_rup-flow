@@ -35,8 +35,9 @@ export async function loadPro() {
  *   holds `root`, `config`, `flags`, `args` (the arguments after the name), `report`, `fail`, `rel`,
  *   `dirOf(discipline)`, `writeIndex()` and `writeTemplate(template, destination, vars)`, which never
  *   overwrites and returns `{ created, skipped, unavailable }`. A built-in command cannot be replaced.
- * - `checks`: `[({ root, config, flags, errors, warnings }) => void]`, run by `check`; they add to
- *   or rewrite the two lists. Synchronous.
+ * - `checks`: `[({ root, config, flags, errors, warnings, advice }) => void]`, run by `check`; they
+ *   add to or rewrite the lists. `advice` is printed and never fails, not even with `--strict`.
+ *   Synchronous.
  * - `transformIndex(block, { cases, config, requirementsDir })`: returns the generated use-case
  *   block that `index` writes and `check` compares.
  * - `initFiles`: `[[template, discipline or null, destination]]` added to `init`.

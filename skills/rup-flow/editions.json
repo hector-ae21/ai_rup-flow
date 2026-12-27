@@ -8,7 +8,7 @@
         { "id": "domain-model-simple", "title": "Simplified domain model", "tier": "free" },
         { "id": "specification", "title": "Use-case specification (Actor/System statechart)", "tier": "free" },
         { "id": "analysis-classes", "title": "Analysis classes (boundary, control, entity)", "tier": "free" },
-        { "id": "domain-model", "title": "Domain model ranked by importance, with attributes and multiplicities", "tier": "pro" },
+        { "id": "domain-model", "title": "Domain model ranked by importance, with attributes", "tier": "pro" },
         { "id": "entity-states", "title": "Entity lifecycle (state diagram)", "tier": "pro" },
         { "id": "use-case-overview", "title": "Use-case diagram with packages, include and extend", "tier": "pro" },
         { "id": "use-cases-by-actor", "title": "One use-case diagram per actor", "tier": "pro" },

@@ -442,6 +442,7 @@ function cmdCheck(root, config, flags) {
   const base = path.resolve(root, config.outDir);
   const errors = [];
   const warnings = [];
+  const advice = [];
   if (!fs.existsSync(base)) fail(`Output directory not found: ${config.outDir}. Run init first.`);
 
   const mermaidStart = /^\s*(?:%%[^\n]*\n\s*)*(classDiagram|stateDiagram(-v2)?|sequenceDiagram|erDiagram|flowchart|graph|journey|gantt|pie|mindmap|timeline|requirementDiagram|C4Context|block-beta|architecture-beta)\b/;
@@ -516,9 +517,9 @@ function cmdCheck(root, config, flags) {
     }
   } else if (pro) warnings.push('traceability.csv not found');
 
-  for (const check of extension.checks) check({ root, config, flags, errors, warnings });
+  for (const check of extension.checks) check({ root, config, flags, errors, warnings, advice });
 
-  report('check', { errors, warnings });
+  report('check', { errors, warnings, ...(advice.length && { advice }) });
   printTip(pro, 'check');
   if (errors.length || (flags.strict && warnings.length)) process.exitCode = 1;
 }

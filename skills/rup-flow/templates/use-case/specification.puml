@@ -2,23 +2,22 @@
 !theme plain
 skinparam linetype polyline
 hide empty description
+top to bottom direction
 
 state "{{ucName}}" as {{ucName}} {
-  state " " as Start
-  state " " as Form
-  state " " as Validate
-  state " " as Done
+  state "{{actor}}Turn" as ActorTurn
+  state check <<choice>>
+  state "Result" as Result
 
-  [*] --> Start
-  Start --> Form : Actor opens the function
-  Form --> Validate : Actor submits data
-  Validate --> Form : System reports errors
-  Validate --> Done : System accepts the data
-  Done --> [*]
+  [*] -down[bold]-> ActorTurn : open
+  ActorTurn -[bold]-> check : submit
+  check -[bold]-> Result : [valid]
+  check -[dashed]-> ActorTurn : error: [invalid]
+  ActorTurn -[dotted]-> [*] : cancel
+  Result -[bold]-> [*]
 
-  note on link
-    Actor: opens the function
-    System: shows the form
+  note right of check
+    System: checks the data
   end note
 }
 

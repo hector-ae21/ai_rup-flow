@@ -4,6 +4,19 @@ All notable changes of the free edition are documented here. The format follows 
 
 ## [Unreleased]
 
+## [1.2.0]
+
+### Added
+
+- An `advice` list in `check` for extension modules: it is printed and never fails, not even with `--strict`.
+- References on multiplicities in the simplified domain model, on decisions and paths in a specification, and on include against extend.
+
+### Changed
+
+- The specification template uses a `<<choice>>` for each decision and marks the main, failure and cancel paths with the line style and the label.
+- The simplified domain model template gives multiplicities and states the direction of each relation.
+- The shop example is redrawn.
+
 ## [1.1.0]
 
 ### Added

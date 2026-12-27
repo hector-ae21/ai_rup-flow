@@ -11,9 +11,9 @@ class OrderLine
 class Product
 class Address
 
-Order *-- OrderLine
-Customer -- Order
-OrderLine --> Product
-Order --> Address
+Customer "1" -down- "0..*" Order
+Order "1" *-down- "1..*" OrderLine
+OrderLine "0..*" -down-> "1" Product
+Order "0..*" -down-> "1" Address
 
 @enduml
