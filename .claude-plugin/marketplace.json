@@ -1,0 +1,12 @@
+{
+  "name": "rup-flow",
+  "description": "rup-flow: RUP documentation with your AI coding agent.",
+  "owner": { "name": "hector-ae21", "url": "https://github.com/hector-ae21" },
+  "plugins": [
+    {
+      "name": "rup-flow",
+      "source": "./",
+      "description": "Turn requirements into a RUP domain model, use cases and analysis documentation with PlantUML diagrams."
+    }
+  ]
+}

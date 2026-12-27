@@ -1,0 +1,74 @@
+{
+  "proUrl": "https://hector-ae21.github.io/ai_rup-flow-docs/latest/pro/",
+  "groups": [
+    {
+      "id": "diagrams",
+      "title": "Diagrams",
+      "items": [
+        { "id": "domain-model-simple", "title": "Simplified domain model", "tier": "free" },
+        { "id": "specification", "title": "Use-case specification (Actor/System statechart)", "tier": "free" },
+        { "id": "analysis-classes", "title": "Analysis classes (boundary, control, entity)", "tier": "free" },
+        { "id": "domain-model", "title": "Domain model ranked by importance, with attributes and multiplicities", "tier": "pro" },
+        { "id": "entity-states", "title": "Entity lifecycle (state diagram)", "tier": "pro" },
+        { "id": "use-case-overview", "title": "Use-case diagram with packages, include and extend", "tier": "pro" },
+        { "id": "use-cases-by-actor", "title": "One use-case diagram per actor", "tier": "pro" },
+        { "id": "wireframes", "title": "Wireframes for every screen of a use case", "tier": "pro" },
+        { "id": "collaboration", "title": "Analysis collaboration per use case", "tier": "pro" },
+        { "id": "design-classes", "title": "Design classes", "tier": "pro" },
+        { "id": "sequence", "title": "Design sequence per use case", "tier": "pro" },
+        { "id": "data-model", "title": "Data model", "tier": "pro" },
+        { "id": "components", "title": "Components and interfaces", "tier": "pro" },
+        { "id": "deployment", "title": "Deployment", "tier": "pro" }
+      ]
+    },
+    {
+      "id": "documents",
+      "title": "RUP documentation",
+      "items": [
+        { "id": "domain-dictionary", "title": "Domain README: entity dictionary and business rules", "tier": "free" },
+        { "id": "actors", "title": "Actors", "tier": "free" },
+        { "id": "requirements", "title": "Requirements catalogue (functional and non-functional)", "tier": "free" },
+        { "id": "use-case-requirements", "title": "Use-case requirements card", "tier": "free" },
+        { "id": "analysis-readme", "title": "Analysis README", "tier": "free" },
+        { "id": "open-questions", "title": "Open questions", "tier": "free" },
+        { "id": "domain-hierarchy", "title": "Domain hierarchy of levels", "tier": "pro" },
+        { "id": "use-case-analysis", "title": "Use-case analysis card", "tier": "pro" },
+        { "id": "use-case-design", "title": "Use-case design card", "tier": "pro" },
+        { "id": "use-case-implementation", "title": "Use-case implementation and tests card", "tier": "pro" },
+        { "id": "design-readme", "title": "Design README and project configuration", "tier": "pro" },
+        { "id": "code-map", "title": "Code map", "tier": "pro" },
+        { "id": "project-profile", "title": "Project profile", "tier": "pro" },
+        { "id": "traceability", "title": "Traceability table", "tier": "pro" },
+        { "id": "audit", "title": "Audit report and decision records", "tier": "pro" }
+      ]
+    },
+    {
+      "id": "workflows",
+      "title": "Workflows",
+      "items": [
+        { "id": "requirements-to-rup", "title": "Requirements to domain, requirements and analysis documents", "tier": "free" },
+        { "id": "provenance", "title": "Provenance marks: confirmed, observed, assumed, open", "tier": "free" },
+        { "id": "code-to-rup", "title": "Code to RUP (reverse engineering with evidence)", "tier": "pro" },
+        { "id": "rup-to-code", "title": "RUP to code with trace links", "tier": "pro" },
+        { "id": "sync", "title": "Drift detection between documentation and code", "tier": "pro" },
+        { "id": "review", "title": "Audit and review of the documentation", "tier": "pro" },
+        { "id": "subagents", "title": "Architect and reviewer subagents", "tier": "pro" }
+      ]
+    },
+    {
+      "id": "tooling",
+      "title": "Tooling",
+      "items": [
+        { "id": "cli", "title": "CLI: init, new use-case, index, render, check, instructions", "tier": "free" },
+        { "id": "plantuml", "title": "PlantUML rendering through a local Docker server", "tier": "free" },
+        { "id": "themes", "title": "Eight palettes, custom colors and fonts", "tier": "pro" },
+        { "id": "mermaid", "title": "Mermaid as a second diagram language", "tier": "pro" },
+        { "id": "png", "title": "PNG previews", "tier": "pro" },
+        { "id": "template-command", "title": "Print or write one bundled template at a time", "tier": "pro" },
+        { "id": "explorer", "title": "Interactive explorer (search, relations, PNG and SVG export)", "tier": "pro" },
+        { "id": "stack-packs", "title": "Stack packs for code generation", "tier": "pro" },
+        { "id": "domain-libraries", "title": "Ready-made domain libraries", "tier": "pro" }
+      ]
+    }
+  ]
+}

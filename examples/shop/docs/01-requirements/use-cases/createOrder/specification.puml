@@ -1,0 +1,25 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "createOrder" as createOrder {
+  state " " as Basket
+  state " " as Checkout
+  state " " as Validating
+  state " " as Placed
+
+  [*] --> Basket
+  Basket --> Checkout : Customer checks out
+  Checkout --> Validating : Customer confirms
+  Validating --> Checkout : System reports a problem
+  Validating --> Placed : System creates the order
+  Placed --> [*]
+
+  note on link
+    Actor: asks to check out
+    System: shows lines, totals and the address form
+  end note
+}
+
+@enduml
