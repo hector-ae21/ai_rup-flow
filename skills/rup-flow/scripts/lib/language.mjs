@@ -12,7 +12,7 @@ export const STRINGS = {
     byActor: 'By actor', draft: 'draft', reviewed: 'reviewed', approved: 'approved',
 
     rootTitle: '— RUP documentation',
-    rootFree: 'Generated with the free edition of `rup-flow`. Every diagram is a `.puml` source with its rendered `.svg` next to it.',
+    rootFree: 'Every diagram is a `.puml` source with its rendered `.svg` next to it.',
     discipline: 'Discipline', folder: 'Folder', purpose: 'Purpose', domainModel: 'Domain model',
     domainPurpose: 'Business concepts and rules',
     requirementsPurpose: 'Actors, requirements and use-case specifications',
@@ -62,7 +62,7 @@ export const STRINGS = {
     byActor: 'Por actor', draft: 'borrador', reviewed: 'revisado', approved: 'aprobado',
 
     rootTitle: '— documentación RUP',
-    rootFree: 'Generada con la edición gratuita de `rup-flow`. Cada diagrama es una fuente `.puml` con su `.svg` renderizado al lado.',
+    rootFree: 'Cada diagrama es una fuente `.puml` con su `.svg` renderizado al lado.',
     discipline: 'Disciplina', folder: 'Carpeta', purpose: 'Propósito', domainModel: 'Modelo de dominio',
     domainPurpose: 'Conceptos y reglas de negocio',
     requirementsPurpose: 'Actores, requisitos y especificaciones de casos de uso',

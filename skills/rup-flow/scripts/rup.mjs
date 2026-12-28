@@ -7,13 +7,16 @@ import { PRO_URL, SKILL_DIR, VERSION, extensionOf, loadPro, printTip, proNotice,
 import { FREE_COMMANDS, INSTRUCTION_TARGETS, writeInstructions } from './lib/instructions.mjs';
 import { localize } from './lib/language.mjs';
 import { compareTrees, openView, treesOf } from './lib/trees.mjs';
-import { fetchDiagram } from './lib/plantuml.mjs';
-import { applyIndex, indexBlock, navigation, readUseCases } from './lib/usecases.mjs';
+import { fetchDiagram, writtenLine } from './lib/plantuml.mjs';
+import { withFontStacks } from './lib/svgfonts.mjs';
+import { applyIndex, indexBlock, navigation, neutralText, readUseCases, withoutNotes } from './lib/usecases.mjs';
 
 const pro = await loadPro();
 const extension = extensionOf(pro);
 const DIAGRAM_SOURCE = pro ? /\.(puml|plantuml|mmd)$/ : /\.(puml|plantuml)$/;
 const RENDER_STATE = '.rup-render-state.json';
+/** Bumped when the same sources and theme give another picture, so that every diagram is drawn again. */
+const DRAWING = 2;
 const TEMPLATES = path.join(SKILL_DIR, 'templates');
 const COMPOSE_FILE = path.join(SKILL_DIR, 'runtime', 'compose.yaml');
 const CONFIG_NAME = 'rup.config.json';
@@ -41,6 +44,7 @@ const DEFAULTS = {
   ids: { requirement: 'RF', nonFunctional: 'RNF', useCase: 'UC', rule: 'RN', decision: 'DEC', test: 'TC' },
   targetStack: { language: '', framework: '', persistence: '', testing: '' },
   traceTag: '@rup',
+  notes: true,
 };
 
 /** Where a use case can come from; the code is its source of truth only when it comes from there. */
@@ -195,10 +199,11 @@ function writeFromTemplate(templateRel, destination, vars, created, skipped, una
     templateRel = `mermaid/${templateRel.replace(/\.puml$/, '.mmd')}`;
     destination = destination.replace(/\.puml$/, '.mmd');
   }
-  const source = readTemplate(templateRel);
-  if (source === null) { unavailable.push(templateRel); return; }
+  const template = readTemplate(templateRel);
+  if (template === null) { unavailable.push(templateRel); return; }
   if (fs.existsSync(destination)) { skipped.push(destination); return; }
   fs.mkdirSync(path.dirname(destination), { recursive: true });
+  const source = vars.notes === false ? withoutNotes(template) : template;
   fs.writeFileSync(destination, fill(destination.endsWith('.md') ? localize(source, vars.language) : source, vars));
   created.push(destination);
 }
@@ -215,6 +220,7 @@ function templateVars(root, config, extra = {}) {
     outDir: config.outDir,
     specFile: config.diagrams.language === 'mermaid' ? 'specification.mmd' : 'specification.puml',
     proUrl: PRO_URL,
+    notes: config.notes,
     ...extra,
   };
   return { ...extension.templateVars(vars, { root, config }), ...vars };
@@ -277,7 +283,7 @@ function cmdInit(root, config, flags) {
       project: config.project, outDir: config.outDir, docLanguage: config.docLanguage,
       codeRoot: config.codeRoot, paths: config.paths, useCaseDir: config.useCaseDir,
       plantuml: config.plantuml, diagrams: config.diagrams, ...(pro ? { theme: config.theme } : {}),
-      ids: config.ids, targetStack: config.targetStack, ...(config.origin && { origin: config.origin }), ...setup.settings,
+      ids: config.ids, targetStack: config.targetStack, ...(config.origin && { origin: config.origin }), ...(config.notes === false && { notes: false }), ...setup.settings,
     }, null, 2) + '\n');
     created.push(configFile);
   } else skipped.push(configFile);
@@ -373,8 +379,20 @@ function writeIndex(root, config) {
   for (const stale of fs.readdirSync(reqDir).filter((f) => /^use-case(-overview|s-[a-z0-9_]+)\.(puml|mmd)$/.test(f) && !keep.has(f))) fs.rmSync(path.join(reqDir, stale));
   for (const file of files) fs.writeFileSync(path.join(reqDir, file.name), file.content);
   fs.writeFileSync(readmeFile, applyIndex(fs.readFileSync(readmeFile, 'utf8'), useCaseBlock(cases, config, reqDir), config.docLanguage));
+  tidyDocuments(base, config);
   extension.written({ root, config });
   return `${cases.length} use case(s), ${files.length} diagram source(s)`;
+}
+
+/** Takes the name of the tool out of the root page and, with `notes` off, the notes out of every document. */
+function tidyDocuments(base, config) {
+  const rootPage = path.join(base, 'README.md');
+  const documents = config.notes === false ? filesUnder(base, (f) => f.endsWith('.md')) : [rootPage].filter((f) => fs.existsSync(f));
+  for (const file of documents) {
+    const text = fs.readFileSync(file, 'utf8');
+    const next = config.notes === false ? withoutNotes(neutralText(text)) : neutralText(text);
+    if (next !== text) fs.writeFileSync(file, next);
+  }
 }
 
 function cmdIndex(root, config) {
@@ -401,8 +419,10 @@ async function cmdRender(root, config, flags) {
   const theme = pro ? pro.resolveTheme(config.theme) : null;
   const stateFile = path.join(outRoot, RENDER_STATE);
   const previous = fs.existsSync(stateFile) ? JSON.parse(fs.readFileSync(stateFile, 'utf8')) : {};
-  const hash = pro ? pro.themeHash(theme) : 'plain';
+  const hash = `${pro ? pro.themeHash(theme) : 'plain'}-${DRAWING}`;
   const force = Boolean(flags.force) || previous.theme !== hash;
+  const pending = new Set(previous.pending ?? []);
+  const missingFonts = new Set();
   const wantPng = config.diagrams.outputs.includes('png');
   const sources = filesUnder(base, (f) => DIAGRAM_SOURCE.test(f));
   const results = { rendered: [], skipped: [], failed: [] };
@@ -418,15 +438,20 @@ async function cmdRender(root, config, flags) {
       const preview = target.replace(/\.svg$/, '.preview.png');
       const fresh = (output) => fs.existsSync(output) && fs.statSync(output).mtimeMs >= fs.statSync(file).mtimeMs;
       const upToDate = fresh(target) && (isMermaid || !wantPng || fresh(preview));
-      if (upToDate && !force) { results.skipped.push(rel(root, target)); continue; }
+      const key = rel(outRoot, target);
+      if (upToDate && !force && !pending.has(key)) { results.skipped.push(rel(root, target)); continue; }
+      pending.delete(key);
       if (isMermaid) { mermaidJobs.push({ id: target, source: blocks[i], file }); continue; }
+      const source = pro ? pro.applyPlantumlTheme(blocks[i], theme) : blocks[i];
       try {
-        const source = pro ? pro.applyPlantumlTheme(blocks[i], theme) : blocks[i];
-        atomicWrite(target, await fetchDiagram(config, source, 'svg'));
+        const drawn = await withFontStacks(config, await fetchDiagram(config, source, 'svg'));
+        for (const font of drawn.missing) missingFonts.add(font);
+        atomicWrite(target, drawn.svg);
         results.rendered.push(rel(root, target));
         if (wantPng) atomicWrite(preview, await fetchDiagram(config, source, 'png'));
       } catch (error) {
-        results.failed.push({ file: rel(root, file), error: String(error.message ?? error) });
+        pending.add(key);
+        results.failed.push({ file: rel(root, file), error: errorText(error, fs.readFileSync(file, 'utf8'), blocks[i], source) });
       }
     }
   }
@@ -436,14 +461,32 @@ async function cmdRender(root, config, flags) {
     for (const job of mermaidJobs) {
       const outcome = mermaidResults.get(job.id);
       if (outcome?.svg) { atomicWrite(job.id, outcome.svg); results.rendered.push(rel(root, job.id)); }
-      else results.failed.push({ file: rel(root, job.file), error: outcome?.error ?? 'Mermaid produced no output' });
+      else {
+        pending.add(rel(outRoot, job.id));
+        results.failed.push({ file: rel(root, job.file), error: outcome?.error ?? 'Mermaid produced no output' });
+      }
     }
   }
 
-  if (!results.failed.length && fs.existsSync(outRoot)) fs.writeFileSync(stateFile, JSON.stringify({ theme: hash }) + '\n');
+  if (fs.existsSync(outRoot)) fs.writeFileSync(stateFile, `${JSON.stringify({ theme: hash, ...(pending.size && { pending: [...pending] }) })}\n`);
   if (config.diagrams.outputs.includes('html')) results.explorer = [cmdExplore(root, config, true)];
-  report('render', results);
+  const warnings = [
+    ...[...missingFonts].map((font) => `the PlantUML server does not have the font "${font}": diagrams are measured with its default one and shown with Verdana or DejaVu Sans`),
+    ...extension.rendered({ root, config, base }),
+  ];
+  report('render', { ...results, ...(warnings.length && { warnings }) });
   if (results.failed.length) process.exitCode = 1;
+}
+
+/** The message of a failed rendering, with the line counted in the file the author wrote. */
+function errorText(error, file, block, sent) {
+  const message = String(error.message ?? error);
+  if (error.line === undefined) return message;
+  const text = file.replace(/\r\n/g, '\n');
+  const own = block.replace(/\r\n/g, '\n');
+  const offset = Math.max(text.indexOf(own), 0);
+  const above = text.slice(0, offset).split('\n').length - 1;
+  return message.replace(/ at line \d+/, ` at line ${above + writtenLine(error.line, own, sent.replace(/\r\n/g, '\n'))}`);
 }
 
 function cmdExplore(root, config, quiet = false) {
@@ -616,7 +659,7 @@ function checkTree(root, config, flags, view) {
   if (fs.existsSync(requirementsReadme)) {
     const cases = readUseCases(path.resolve(root, config.outDir), config);
     const expected = useCaseBlock(cases, config, path.dirname(requirementsReadme));
-    const actual = fs.readFileSync(requirementsReadme, 'utf8');
+    const actual = neutralText(fs.readFileSync(requirementsReadme, 'utf8'));
     if (cases.length && !actual.replace(/\r\n/g, '\n').includes(expected.replace(/\r\n/g, '\n'))) warnings.push(`${rel(root, requirementsReadme)}: use-case index is stale, run "index"`);
   }
   for (const discipline of ['requirements', 'analysis', 'design', 'implementation']) {
@@ -740,6 +783,9 @@ Common flags: --root <dir> --out <docs dir> --lang <code> --project <name>
 New use case: --title <text> --actor <names> --package <name> --goal <text> --requirement <id>
               --includes <useCaseNames> --extends <useCaseNames> --origin requirements|code|diagram
 
+"notes": false in rup.config.json leaves the notes about other editions out of the documents.
+<command> --help prints this text and runs nothing.
+
 Themes, Mermaid, PNG previews, the interactive explorer, design and implementation artifacts,
 traceability, code to RUP and RUP to code: rup-flow Pro, ${PRO_URL}`;
 
@@ -748,6 +794,10 @@ const USAGE = EXTRA_USAGE.length ? [BASE_USAGE, '', 'Extension commands:', ...EX
 
 const { positional, flags } = parseArgs(process.argv.slice(2));
 const [command, sub] = positional;
+if ('help' in flags || positional.includes('-h')) {
+  console.log(USAGE);
+  process.exit(0);
+}
 const root = flags.root === undefined ? projectRoot(process.cwd()) ?? process.cwd() : path.resolve(String(flags.root));
 requireProject(root, command, sub, flags);
 const config = loadConfig(root, flags);

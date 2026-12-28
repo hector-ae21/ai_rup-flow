@@ -38,6 +38,8 @@ export async function loadPro() {
  *   `inherited`, the files of the view taken from the base, and `secondary` for the trees after the
  *   first. Synchronous.
  * - `written({ root, config })`: called after `init` or the index has written the documentation.
+ * - `rendered({ root, config, base })`: returns the warnings `render` reports about the diagrams
+ *   under `base`.
  * - `transformIndex(block, { cases, config, requirementsDir })`: returns the generated use-case
  *   block that `index` writes and `check` compares, in `config.docLanguage`.
  * - `useCaseFiles(plan, { vars, config })`: returns the templates `new use-case` writes, by
@@ -50,7 +52,7 @@ export async function loadPro() {
  * - `templateVars(vars, { root, config })`: extra template variables; those of the CLI win.
  *
  * @param {object | null} module The module returned by `loadPro`.
- * @returns {{ commands: object, checks: Function[], written: Function, transformIndex: Function, useCaseFiles: Function, init: Function, embedded: Function, initFiles: string[][], templateVars: Function }}
+ * @returns {{ commands: object, checks: Function[], written: Function, rendered: Function, transformIndex: Function, useCaseFiles: Function, init: Function, embedded: Function, initFiles: string[][], templateVars: Function }}
  * The registrations, with a neutral default for each one that is missing.
  */
 export function extensionOf(module) {
@@ -58,6 +60,7 @@ export function extensionOf(module) {
     commands: {},
     checks: [],
     written: () => {},
+    rendered: () => [],
     transformIndex: (block) => block,
     useCaseFiles: (plan) => plan,
     init: ({ plan }) => ({ plan, settings: {}, notes: {} }),

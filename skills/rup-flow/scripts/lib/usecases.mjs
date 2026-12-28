@@ -2,8 +2,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { anyOf, languageOf, t } from './language.mjs';
 
-export const INDEX_START = '<!-- rup-flow:use-cases:start -->';
-export const INDEX_END = '<!-- rup-flow:use-cases:end -->';
+export const INDEX_START = '<!-- use-cases:start -->';
+export const INDEX_END = '<!-- use-cases:end -->';
+
+/** A document without the markers and the opening sentence that earlier versions wrote with the name of the tool. */
+export const neutralText = (text) => text
+  .replace(/<!-- rup-flow:use-cases:(start|end) -->/g, '<!-- use-cases:$1 -->')
+  .replace(/^(Generated with the free edition of|Generated and maintained with the|Generada con la edición gratuita de|Generada y mantenida con la skill) `rup-flow`( skill)?\. /m, '');
+
+/** A document without the quoted notes that point at another edition. */
+export const withoutNotes = (text) => {
+  const next = text.replace(/^> [^\n]*(\{\{proUrl\}\}|ai_rup-flow-docs\/latest\/pro\/)[^\n]*\r?\n?(\r?\n)?/gm, '');
+  return next === text ? text : next.replace(/(\r?\n)(\r?\n)+$/, '$1');
+};
 const DISCIPLINES = ['requirements', 'analysis', 'design', 'implementation'];
 
 function parseFront(text) {
@@ -120,7 +131,8 @@ export function indexBlock(cases, config, overviewBase) {
 }
 
 /** The requirements README with the generated block; a new one goes under the use-case heading of any language. */
-export function applyIndex(readme, block, docLanguage) {
+export function applyIndex(document, block, docLanguage) {
+  const readme = neutralText(document);
   const start = readme.indexOf(INDEX_START);
   const end = readme.indexOf(INDEX_END);
   if (start >= 0 && end > start) return `${readme.slice(0, start)}${block}${readme.slice(end + INDEX_END.length)}`;

@@ -36,7 +36,25 @@ function errorOf(response, body, format) {
 }
 
 /**
- * Renders one PlantUML source through the configured server.
+ * The line of a source, counted from 1, that the server's answer about another source points at:
+ * `sent` is `written` with lines inserted once, such as a theme.
+ * @param {number} reported Line of `sent` as the server counts it, from 0.
+ * @param {string} written
+ * @param {string} sent
+ * @returns {number}
+ */
+export function writtenLine(reported, written, sent) {
+  const before = written.split('\n');
+  const after = sent.split('\n');
+  const added = after.length - before.length;
+  const at = after.findIndex((line, index) => line !== before[index]);
+  if (added <= 0 || at < 0 || reported < at) return reported + 1;
+  return reported >= at + added ? reported - added + 1 : at + 1;
+}
+
+/**
+ * Renders one PlantUML source through the configured server. The error it throws carries in `line`
+ * the line the server reported, counted from 0.
  * @param {{ plantuml: { url: string, timeoutMs: number } }} config
  * @param {string} source
  * @param {'svg' | 'png'} format
@@ -53,6 +71,9 @@ export async function fetchDiagram(config, source, format) {
   }
   const body = Buffer.from(await response.arrayBuffer());
   const error = errorOf(response, body, format);
-  if (error) throw new Error(error);
+  if (error) {
+    const line = response.headers.get('x-plantuml-diagram-error-line');
+    throw Object.assign(new Error(error), line === null ? {} : { line: Number(line) });
+  }
   return body;
 }
