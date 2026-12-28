@@ -50,6 +50,7 @@ The folders 03-design and 04-implementation, and the rest of 05-quality (profile
 | Key | Meaning |
 | --- | --- |
 | `outDir` | Root of the generated documentation, relative to the project root |
+| `languages`, `base` | [Languages and lines](languages-and-lines.md) |
 | `paths.*` | Folder name of each discipline under `outDir` |
 | `useCaseDir` | Subfolder that holds per-use-case folders |
 | `plantuml` | Address of the PlantUML server and its timeout |

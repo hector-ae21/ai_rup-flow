@@ -4,6 +4,15 @@ All notable changes of the free edition are documented here. The format follows 
 
 ## [Unreleased]
 
+## [1.5.0]
+
+### Added
+
+- Spanish: with `docLanguage` `es`, templates, the index and generated text are written in Spanish, and translated headings and columns are read.
+- `languages` keeps one documentation tree per language in one project; plain commands cover all of them and `check` compares documents, ids, diagrams and rows of tables.
+- `base` (a git ref or a folder) lets a product line hold only the documents that differ from another.
+- For extension modules, `check` results take an `accepted` list: findings reported that do not fail `--strict`.
+
 ## [1.4.1]
 
 ### Added

@@ -5,6 +5,8 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { PRO_URL, SKILL_DIR, VERSION, extensionOf, loadPro, printTip, proNotice, readCatalog } from './lib/edition.mjs';
 import { FREE_COMMANDS, INSTRUCTION_TARGETS, writeInstructions } from './lib/instructions.mjs';
+import { localize } from './lib/language.mjs';
+import { compareTrees, openView, treesOf } from './lib/trees.mjs';
 import { fetchDiagram } from './lib/plantuml.mjs';
 import { applyIndex, indexBlock, navigation, readUseCases } from './lib/usecases.mjs';
 
@@ -43,6 +45,14 @@ const DEFAULTS = {
 
 /** Where a use case can come from; the code is its source of truth only when it comes from there. */
 const ORIGINS = ['requirements', 'code', 'diagram'];
+
+/** Commands that run once for each documentation tree, and those that read what a base line holds. */
+const TREE_COMMANDS = new Set(['init', 'new', 'render', 'index', 'explore', 'status', 'context', 'migrate']);
+const VIEWED_COMMANDS = new Set(['init', 'new', 'index', 'status', 'context', 'coverage', 'scan', 'check']);
+
+/** What the reports say about the tree and the base they are about. */
+let treeLabel = '';
+let inheritedNote = '';
 
 /** Flags and settings that only exist in the Pro edition. */
 const PRO_FLAGS = {
@@ -107,7 +117,10 @@ function loadConfig(root, flags) {
   const file = path.join(root, CONFIG_NAME);
   const config = deepMerge(deepMerge(DEFAULTS, pro?.defaults ?? {}), fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {});
   if (flags.out) config.outDir = flags.out;
+  const written = config.docLanguage;
   if (flags.lang) config.docLanguage = flags.lang;
+  if (config.languages && flags.out) delete config.languages;
+  if (config.languages) selectTree(config, written, flags.lang);
   if (flags['plantuml-url']) config.plantuml.url = flags['plantuml-url'];
   if (flags.project) config.project = flags.project;
   if (flags['code-root']) config.codeRoot = flags['code-root'];
@@ -124,6 +137,21 @@ function loadConfig(root, flags) {
   if (!pro && config.diagrams.outputs.some((o) => o !== 'svg')) fail(proNotice('The png and html outputs'));
   if (!config.project) config.project = path.basename(root);
   return config;
+}
+
+/**
+ * With one tree for each language, `outDir` and `docLanguage` are those of the primary one, or of
+ * the one asked with --lang, which is then the only one.
+ */
+function selectTree(config, written, asked) {
+  const languages = Object.keys(config.languages);
+  if (!languages.length) fail('"languages" in rup.config.json names no tree');
+  if (asked && !config.languages[asked]) fail(`No tree for "${asked}" in "languages": ${languages.join(', ')}`);
+  const primary = config.languages[written] ? written : languages[0];
+  config.primaryOutDir = config.languages[primary];
+  config.docLanguage = asked ?? primary;
+  config.outDir = config.languages[config.docLanguage];
+  if (asked) delete config.languages;
 }
 
 function dirOf(root, config, discipline) {
@@ -171,7 +199,7 @@ function writeFromTemplate(templateRel, destination, vars, created, skipped, una
   if (source === null) { unavailable.push(templateRel); return; }
   if (fs.existsSync(destination)) { skipped.push(destination); return; }
   fs.mkdirSync(path.dirname(destination), { recursive: true });
-  fs.writeFileSync(destination, fill(source, vars));
+  fs.writeFileSync(destination, fill(destination.endsWith('.md') ? localize(source, vars.language) : source, vars));
   created.push(destination);
 }
 
@@ -340,11 +368,11 @@ function writeIndex(root, config) {
   const reqDir = dirOf(root, config, 'requirements');
   const readmeFile = path.join(reqDir, 'README.md');
   if (!fs.existsSync(readmeFile)) return 'requirements README not found; run init';
-  const files = cases.length && pro?.overviewFiles ? pro.overviewFiles(cases, config.project, config.diagrams.language) : [];
+  const files = cases.length && pro?.overviewFiles ? pro.overviewFiles(cases, config.project, config.diagrams.language, config.docLanguage) : [];
   const keep = new Set(files.map((f) => f.name));
   for (const stale of fs.readdirSync(reqDir).filter((f) => /^use-case(-overview|s-[a-z0-9_]+)\.(puml|mmd)$/.test(f) && !keep.has(f))) fs.rmSync(path.join(reqDir, stale));
   for (const file of files) fs.writeFileSync(path.join(reqDir, file.name), file.content);
-  fs.writeFileSync(readmeFile, applyIndex(fs.readFileSync(readmeFile, 'utf8'), useCaseBlock(cases, config, reqDir)));
+  fs.writeFileSync(readmeFile, applyIndex(fs.readFileSync(readmeFile, 'utf8'), useCaseBlock(cases, config, reqDir), config.docLanguage));
   extension.written({ root, config });
   return `${cases.length} use case(s), ${files.length} diagram source(s)`;
 }
@@ -489,12 +517,52 @@ function parseCsv(text) {
   return text.split(/\r?\n/).filter((line) => line.trim() && !line.startsWith('#')).map((line) => line.split(','));
 }
 
-function cmdCheck(root, config, flags) {
+/** A `path` or `path:line` written between backticks that names a file, not a word with a dot. */
+const CITED_FILE = /`((?:[\w.@()[\]-]+\/)*[\w.@()[\]-]+\.[A-Za-z][A-Za-z0-9]*)(:\d+(?:-\d+)?)?`/g;
+
+/** The files a document of the base cites that this line does not have. */
+function absentCitations(config, text) {
+  const codeRoot = path.resolve(config.projectRoot, config.codeRoot);
+  const bases = [config.projectRoot];
+  for (let dir = codeRoot; dir !== config.projectRoot && path.dirname(dir) !== dir && !path.relative(config.projectRoot, dir).startsWith('..'); dir = path.dirname(dir)) bases.push(dir);
+  return [...new Set([...text.matchAll(CITED_FILE)].filter(([, cited, line]) => cited.includes('/') || line).map((match) => match[1]))]
+    .filter((cited) => !bases.some((folder) => fs.existsSync(path.resolve(folder, cited))));
+}
+
+/**
+ * Checks every tree, over the documents of the base line too, and compares the trees of the
+ * languages. A finding only another tree than the primary one has is marked with its language.
+ */
+function cmdCheck(root, config, flags, view) {
+  const lists = { errors: [], warnings: [], advice: [], accepted: [] };
+  const trees = treesOf(config);
+  trees.forEach((tree, at) => {
+    if (!fs.existsSync(path.resolve(root, tree.outDir))) {
+      if (at === 0) fail(`Output directory not found: ${tree.outDir}. Run init first.`);
+      lists.errors.push(`${tree.outDir}: the tree of "${tree.docLanguage}" does not exist, run init`);
+      return;
+    }
+    const found = checkTree(root, { ...config, ...tree, secondary: at > 0 }, flags, view);
+    for (const [name, messages] of Object.entries(found)) {
+      const known = new Set(lists[name]);
+      lists[name].push(...[...new Set(messages)].filter((message) => !known.has(message))
+        .map((message) => (at > 0 && !message.includes(tree.outDir) ? `[${tree.docLanguage}] ${message}` : message)));
+    }
+  });
+  if (trees.length > 1) lists.warnings.push(...compareTrees(root, trees));
+
+  const { errors, warnings, advice, accepted } = lists;
+  report('check', { errors, warnings: [...warnings, ...accepted], ...(advice.length && { advice }) });
+  if (errors.length || (flags.strict && warnings.length)) process.exitCode = 1;
+}
+
+function checkTree(root, config, flags, view) {
   const base = path.resolve(root, config.outDir);
   const errors = [];
   const warnings = [];
   const advice = [];
-  if (!fs.existsSync(base)) fail(`Output directory not found: ${config.outDir}. Run init first.`);
+  const accepted = [];
+  const documentation = treesOf(config).map((tree) => path.resolve(root, tree.outDir));
 
   const mermaidStart = /^\s*(?:%%[^\n]*\n\s*)*(classDiagram|stateDiagram(-v2)?|sequenceDiagram|erDiagram|flowchart|graph|journey|gantt|pie|mindmap|timeline|requirementDiagram|C4Context|block-beta|architecture-beta)\b/;
   for (const file of filesUnder(base, (f) => DIAGRAM_SOURCE.test(f))) {
@@ -526,11 +594,21 @@ function cmdCheck(root, config, flags) {
       if (!target || /^[a-z]+:/i.test(target) || target.startsWith('{{')) continue;
       const resolved = path.resolve(path.dirname(file), decodeURI(target));
       if (fs.existsSync(resolved)) continue;
+      const outside = !documentation.some((folder) => resolved.startsWith(`${folder}${path.sep}`));
+      if (root !== config.projectRoot && outside) {
+        if (fs.existsSync(path.resolve(config.projectRoot, path.relative(root, resolved)))) continue;
+        if (view.inherited.has(file)) {
+          advice.push(`${rel(root, file)}: inherited from the base, links to ${match[1]}, which this line does not have (it probably differs)`);
+          continue;
+        }
+      }
       const stem = resolved.replace(/(\.preview)?\.(svg|png)$/, '');
       const pendingRender = stem !== resolved && (embedded.has(stem) || ['.puml', '.mmd'].some((ext) => fs.existsSync(`${stem}${ext}`)));
       (pendingRender ? warnings : errors).push(`${rel(root, file)}: ${pendingRender ? 'diagram not rendered yet' : 'broken link'} ${match[1]}`);
     }
     if (text.includes('{{')) warnings.push(`${rel(root, file)}: unresolved template placeholder`);
+    const absent = view.inherited.has(file) ? absentCitations(config, text) : [];
+    if (absent.length) advice.push(`${rel(root, file)}: inherited from the base, cites ${absent.join(', ')}, which this line does not have (it probably differs)`);
   }
 
   const useCases = {};
@@ -576,10 +654,8 @@ function cmdCheck(root, config, flags) {
     }
   } else if (pro) warnings.push('traceability.csv not found');
 
-  for (const check of extension.checks) check({ root, config, flags, errors, warnings, advice });
-
-  report('check', { errors, warnings, ...(advice.length && { advice }) });
-  if (errors.length || (flags.strict && warnings.length)) process.exitCode = 1;
+  for (const check of extension.checks) check({ root, config, flags, errors, warnings, advice, accepted });
+  return { errors, warnings, advice, accepted };
 }
 
 function cmdScan(root, config, flags) {
@@ -628,8 +704,8 @@ async function cmdHealth(config) {
 }
 
 function report(title, data) {
-  console.log(`== ${title} ==`);
-  for (const [label, value] of Object.entries(data)) {
+  console.log(`== ${title}${treeLabel && ` (${treeLabel})`} ==`);
+  for (const [label, value] of Object.entries({ ...data, ...(inheritedNote && { inherited: inheritedNote }) })) {
     const list = Array.isArray(value) ? value : [value];
     console.log(`${label}: ${Array.isArray(value) ? list.length : value}`);
     if (Array.isArray(value)) for (const item of list) console.log(`  - ${typeof item === 'string' ? item : JSON.stringify(item)}`);
@@ -676,34 +752,57 @@ const root = flags.root === undefined ? projectRoot(process.cwd()) ?? process.cw
 requireProject(root, command, sub, flags);
 const config = loadConfig(root, flags);
 
-switch (command) {
-  case 'init': cmdInit(root, config, flags); break;
-  case 'new':
-    if (sub === 'use-case') cmdNewUseCase(root, config, positional[2], flags);
-    else if (Object.hasOwn(extension.commands, `new ${sub}`)) await runExtensionCommand(extension.commands[`new ${sub}`], { root, config, flags, args: positional.slice(2) });
-    else fail(!pro && sub === 'use-cases' ? proNotice('Creating use cases from a CSV file') : USAGE);
-    break;
-  case 'render': await cmdRender(root, config, flags); break;
-  case 'explore': cmdExplore(root, config); break;
-  case 'index': cmdIndex(root, config); break;
-  case 'themes': cmdThemes(flags); break;
-  case 'template':
-    if (!pro) fail(proNotice('Stack packs, ORM guides and their templates'));
-    pro.templateCommand({ skillDir: SKILL_DIR, root, name: sub, flags });
-    break;
-  case 'editions': cmdEditions(flags); break;
-  case 'version': cmdVersion(flags); break;
-  case 'instructions': cmdInstructions(root, flags); break;
-  case 'check': cmdCheck(root, config, flags); break;
-  case 'scan': cmdScan(root, config, flags); break;
-  case 'server':
-    if (sub === 'health') await cmdHealth(config);
-    else if (sub === 'up' || sub === 'down') cmdServer(sub, config);
-    else fail(`Use "server up", "server down" or "server health"${sub ? `, not "server ${sub}"` : ''}.`);
-    break;
-  case 'health': await cmdHealth(config); break;
-  case 'config': console.log(JSON.stringify(config, null, 2)); break;
-  default:
-    if (Object.hasOwn(extension.commands, command ?? '')) await runExtensionCommand(extension.commands[command], { root, config, flags, args: positional.slice(1) });
-    else console.log(USAGE);
+/** Runs the command on one project root with the configuration of one tree. */
+async function dispatch(root, config, view) {
+  switch (command) {
+    case 'init': cmdInit(root, config, flags); break;
+    case 'new':
+      if (sub === 'use-case') cmdNewUseCase(root, config, positional[2], flags);
+      else if (Object.hasOwn(extension.commands, `new ${sub}`)) await runExtensionCommand(extension.commands[`new ${sub}`], { root, config, flags, args: positional.slice(2) });
+      else fail(!pro && sub === 'use-cases' ? proNotice('Creating use cases from a CSV file') : USAGE);
+      break;
+    case 'render': await cmdRender(root, config, flags); break;
+    case 'explore': cmdExplore(root, config); break;
+    case 'index': cmdIndex(root, config); break;
+    case 'themes': cmdThemes(flags); break;
+    case 'template':
+      if (!pro) fail(proNotice('Stack packs, ORM guides and their templates'));
+      pro.templateCommand({ skillDir: SKILL_DIR, root, name: sub, flags });
+      break;
+    case 'editions': cmdEditions(flags); break;
+    case 'version': cmdVersion(flags); break;
+    case 'instructions': cmdInstructions(root, flags); break;
+    case 'check': cmdCheck(root, config, flags, view); break;
+    case 'scan': cmdScan(root, config, flags); break;
+    case 'server':
+      if (sub === 'health') await cmdHealth(config);
+      else if (sub === 'up' || sub === 'down') cmdServer(sub, config);
+      else fail(`Use "server up", "server down" or "server health"${sub ? `, not "server ${sub}"` : ''}.`);
+      break;
+    case 'health': await cmdHealth(config); break;
+    case 'config': console.log(JSON.stringify(config, (key, value) => (['projectRoot', 'inherited'].includes(key) ? undefined : value), 2)); break;
+    default:
+      if (Object.hasOwn(extension.commands, command ?? '')) await runExtensionCommand(extension.commands[command], { root, config, flags, args: positional.slice(1) });
+      else console.log(USAGE);
+  }
 }
+
+function viewOf() {
+  if (!VIEWED_COMMANDS.has(command)) return openView(root, {});
+  try {
+    return openView(root, config);
+  } catch (error) {
+    return fail(error.message);
+  }
+}
+
+const view = viewOf();
+if (view.documents) inheritedNote = `${view.documents} documents from ${config.base}`;
+const shared = { ...config, projectRoot: root, inherited: view.inherited };
+const trees = TREE_COMMANDS.has(command) && !flags.path ? treesOf(config) : [{}];
+if (command === 'new' && sub === 'use-case' && trees.length > 1 && !flags.id) flags.id = nextUseCaseId(view.root, { ...shared, ...trees[0] });
+for (const tree of trees) {
+  treeLabel = trees.length > 1 ? tree.docLanguage : '';
+  await dispatch(view.root, { ...shared, ...tree }, view);
+}
+view.close(command !== 'check');
