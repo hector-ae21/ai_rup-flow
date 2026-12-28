@@ -81,8 +81,8 @@ extends:
 | Key | Values |
 | --- | --- |
 | `status` | `draft`, `reviewed`, `approved` |
-| `origin` | `requirements` |
-| `sourceOfTruth` | `model` |
+| `origin` | `requirements`, `code` or `diagram`: `new use-case --origin`, or `origin` in the config |
+| `sourceOfTruth` | `code` when the origin is `code`, otherwise `model` |
 
 ## Identifiers
 

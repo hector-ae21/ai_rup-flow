@@ -1,6 +1,6 @@
 {
   "name": "rup-flow",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "description": "rup-flow free edition: requirements to basic RUP documentation with PlantUML diagrams, for any coding agent",
   "type": "module",

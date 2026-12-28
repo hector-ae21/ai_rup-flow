@@ -41,6 +41,9 @@ const DEFAULTS = {
   traceTag: '@rup',
 };
 
+/** Where a use case can come from; the code is its source of truth only when it comes from there. */
+const ORIGINS = ['requirements', 'code', 'diagram'];
+
 /** Flags and settings that only exist in the Pro edition. */
 const PRO_FLAGS = {
   theme: 'Themes and palettes',
@@ -108,6 +111,8 @@ function loadConfig(root, flags) {
   if (flags['plantuml-url']) config.plantuml.url = flags['plantuml-url'];
   if (flags.project) config.project = flags.project;
   if (flags['code-root']) config.codeRoot = flags['code-root'];
+  if (flags.origin) config.origin = String(flags.origin);
+  if (config.origin && !ORIGINS.includes(config.origin)) fail(`origin must be requirements, code or diagram, got "${config.origin}"`);
   if (flags['diagram-language']) config.diagrams.language = String(flags['diagram-language']);
   if (flags.outputs) config.diagrams.outputs = String(flags.outputs).split(',').map((s) => s.trim()).filter(Boolean);
   if (flags['preview-png'] && !config.diagrams.outputs.includes('png')) config.diagrams.outputs = [...config.diagrams.outputs, 'png'];
@@ -191,11 +196,24 @@ function unavailableLine(unavailable) {
   return pro ? {} : { 'available in Pro': `${unavailable.length} artifact(s), see "editions"` };
 }
 
+/**
+ * Turns an absolute code root into the path relative to the project, so the config can be shared.
+ * Returns why it could not, when the code is on another drive.
+ */
+function relativeCodeRoot(root, config) {
+  if (!path.isAbsolute(config.codeRoot)) return null;
+  const relative = path.relative(root, config.codeRoot);
+  if (path.isAbsolute(relative)) return 'rup.config.json holds an absolute path of this machine: the code is on another drive than the project';
+  config.codeRoot = relative.split(path.sep).join('/') || '.';
+  return null;
+}
+
 function cmdInit(root, config, flags) {
   fs.mkdirSync(root, { recursive: true });
   const configFile = path.join(root, CONFIG_NAME);
   if (!flags['code-root'] && !fs.existsSync(configFile) && fs.existsSync(path.join(root, 'src'))) config.codeRoot = 'src';
   const existing = fs.existsSync(configFile);
+  const unshared = existing ? null : relativeCodeRoot(root, config);
   const plan = [
     ['README.md', null, 'README.md'],
     ['domain/README.md', 'domain', 'README.md'],
@@ -231,7 +249,7 @@ function cmdInit(root, config, flags) {
       project: config.project, outDir: config.outDir, docLanguage: config.docLanguage,
       codeRoot: config.codeRoot, paths: config.paths, useCaseDir: config.useCaseDir,
       plantuml: config.plantuml, diagrams: config.diagrams, ...(pro ? { theme: config.theme } : {}),
-      ids: config.ids, targetStack: config.targetStack, ...setup.settings,
+      ids: config.ids, targetStack: config.targetStack, ...(config.origin && { origin: config.origin }), ...setup.settings,
     }, null, 2) + '\n');
     created.push(configFile);
   } else skipped.push(configFile);
@@ -242,7 +260,7 @@ function cmdInit(root, config, flags) {
   }
   if (pro) fs.mkdirSync(path.join(dirOf(root, config, 'quality'), 'decisions'), { recursive: true });
   extension.written({ root, config });
-  report('init', { ...setup.notes, created: created.map((f) => rel(root, f)), skipped: skipped.map((f) => rel(root, f)), ...unavailableLine(unavailable) });
+  report('init', { ...setup.notes, ...(unshared && { 'code root': unshared }), created: created.map((f) => rel(root, f)), skipped: skipped.map((f) => rel(root, f)), ...unavailableLine(unavailable) });
   printTip(pro);
 }
 
@@ -265,7 +283,9 @@ function scaffoldUseCase(root, config, name, flags) {
   if (!name || !USE_CASE_NAME.test(name)) fail('Use a camelCase name made of letters and digits, e.g. createOrder.');
   const wanted = String(flags.discipline ?? 'requirements,analysis,design,implementation').split(',');
   const ucId = flags.id ?? nextUseCaseId(root, config);
+  const origin = config.origin ?? 'requirements';
   const vars = templateVars(root, config, {
+    ucOrigin: origin, ucSource: origin === 'code' ? 'code' : 'model',
     ucName: name, ucId, ucTitle: flags.title ?? name, actor: flags.actor ?? 'Actor',
     ucPackage: flags.package ?? 'General', ucGoal: flags.goal ?? '',
     ucIncludes: flags.includes ?? '', ucExtends: flags.extends ?? '',
@@ -367,14 +387,16 @@ async function cmdRender(root, config, flags) {
     if (blocks.length === 0) { results.failed.push({ file: rel(root, file), error: isMermaid ? 'empty Mermaid source' : 'no @start/@end block found' }); continue; }
     for (let i = 0; i < blocks.length; i++) {
       const target = blocks.length === 1 ? `${stem}.svg` : `${stem}-${String(i + 1).padStart(2, '0')}.svg`;
-      const upToDate = fs.existsSync(target) && fs.statSync(target).mtimeMs >= fs.statSync(file).mtimeMs;
+      const preview = target.replace(/\.svg$/, '.preview.png');
+      const fresh = (output) => fs.existsSync(output) && fs.statSync(output).mtimeMs >= fs.statSync(file).mtimeMs;
+      const upToDate = fresh(target) && (isMermaid || !wantPng || fresh(preview));
       if (upToDate && !force) { results.skipped.push(rel(root, target)); continue; }
       if (isMermaid) { mermaidJobs.push({ id: target, source: blocks[i], file }); continue; }
       try {
         const source = pro ? pro.applyPlantumlTheme(blocks[i], theme) : blocks[i];
         atomicWrite(target, await fetchDiagram(config, source, 'svg'));
         results.rendered.push(rel(root, target));
-        if (wantPng) atomicWrite(target.replace(/\.svg$/, '.preview.png'), await fetchDiagram(config, source, 'png'));
+        if (wantPng) atomicWrite(preview, await fetchDiagram(config, source, 'png'));
       } catch (error) {
         results.failed.push({ file: rel(root, file), error: String(error.message ?? error) });
       }
@@ -630,17 +652,17 @@ const BASE_USAGE = pro?.usage ?? `rup-flow CLI (free edition)
   check [--strict]             structure, links and diagrams
   editions                     what the free edition includes and what is part of Pro
   version                      the installed edition and version (--json for machines)
-  server up|down               start or stop the PlantUML container
-  health                       verify the PlantUML server renders
+  server up|down|health        start, stop or verify the PlantUML container
   config                       print the resolved configuration
 
 The project is the nearest directory with rup.config.json, from the current one upwards.
-init takes --code-root <dir>; without it, src when that folder exists.
+init takes --code-root <dir>; without it, src when that folder exists. --origin requirements|code|diagram
+says where use cases come from.
 
 Common flags: --root <dir> --out <docs dir> --lang <code> --project <name>
               --plantuml-url <url> --force
 New use case: --title <text> --actor <names> --package <name> --goal <text> --requirement <id>
-              --includes <useCaseNames> --extends <useCaseNames>
+              --includes <useCaseNames> --extends <useCaseNames> --origin requirements|code|diagram
 
 Themes, Mermaid, PNG previews, the interactive explorer, design and implementation artifacts,
 traceability, code to RUP and RUP to code: rup-flow Pro, ${PRO_URL}`;
@@ -674,7 +696,11 @@ switch (command) {
   case 'instructions': cmdInstructions(root, flags); break;
   case 'check': cmdCheck(root, config, flags); break;
   case 'scan': cmdScan(root, config, flags); break;
-  case 'server': cmdServer(sub === 'down' ? 'down' : 'up', config); break;
+  case 'server':
+    if (sub === 'health') await cmdHealth(config);
+    else if (sub === 'up' || sub === 'down') cmdServer(sub, config);
+    else fail(`Use "server up", "server down" or "server health"${sub ? `, not "server ${sub}"` : ''}.`);
+    break;
   case 'health': await cmdHealth(config); break;
   case 'config': console.log(JSON.stringify(config, null, 2)); break;
   default:
