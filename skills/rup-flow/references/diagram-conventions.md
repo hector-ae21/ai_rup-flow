@@ -35,6 +35,8 @@ Use `top to bottom direction` by default. Use `left to right direction` only for
 7. Avoid relations from one hub to everything; introduce a package or an intermediate element.
 8. If after two adjustments lines still cross badly, split the diagram.
 
+Give every state and element a visible name: `state " " as Waiting` is drawn as an empty box that the reader cannot name, and `check` warns about it.
+
 ## Per diagram
 
 | Diagram | Notes |
@@ -50,3 +52,5 @@ PlantUML identifiers in English, no spaces (`as`), same names as in the model. T
 ## Translated diagrams
 
 Trees of different languages share the file names, identifiers, ids, elements and relations of each diagram. Titles, display names (`"..." as Id`), relation labels and notes are written in the language of the tree.
+
+Translate every label except code names (identifiers, operations such as `name()`, routes, file and product names); `check` lists the labels of two or more words that a tree keeps as the primary one writes them.

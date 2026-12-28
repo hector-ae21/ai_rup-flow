@@ -15,9 +15,9 @@ Create them with `RUP new use-case <name>`. Wireframes, the analysis, design and
 
 ## Index
 
-The requirements README holds, between `rup-flow:use-cases` markers, a generated table (ID, use case, actor, package, requirement, status). Run `RUP index` after changing any card's front matter and never edit the block by hand (`check` warns when it is stale).
+The requirements README holds, between the `use-cases:start` and `use-cases:end` markers, a generated table (ID, use case, actor, package, requirement, status). Run `RUP index` after changing any card's front matter and never edit the block by hand (`check` warns when it is stale).
 
-Front matter of a requirements card: `title`, `actor` (comma separated for several), `package`, `includes` and `extends` (use-case names), plus `id`, `requirement`, `status`.
+Front matter of a requirements card: `title`, `actor` (comma separated for several), `package`, `includes` and `extends` (use-case names), plus `id`, `requirement`, `status`. It has to be valid YAML: quote a value that starts with `{` or `[` or holds `: `. `actor` holds identifiers; the Actor row of the information table may give each a readable name, in the same order (`File manager` for `FileManager`), which the index and the diagrams then show.
 
 ## Card rules
 

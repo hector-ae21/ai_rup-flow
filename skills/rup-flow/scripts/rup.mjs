@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { blankNames } from './lib/diagrams.mjs';
 import { PRO_URL, SKILL_DIR, VERSION, extensionOf, loadPro, printTip, proNotice, readCatalog } from './lib/edition.mjs';
+import { frontMatterProblems, frontValue, readValue } from './lib/frontmatter.mjs';
 import { FREE_COMMANDS, INSTRUCTION_TARGETS, writeInstructions } from './lib/instructions.mjs';
 import { localize } from './lib/language.mjs';
 import { compareTrees, openView, treesOf } from './lib/trees.mjs';
@@ -182,6 +184,13 @@ function fill(text, vars) {
   return text.replace(/\{\{(\w+)\}\}/g, (_, name) => (vars[name] ?? `{{${name}}}`));
 }
 
+/** A filled document: the values that go into its front matter are written as YAML reads them. */
+function fillDocument(text, vars) {
+  const front = /^---\r?\n[\s\S]*?\r?\n---/.exec(text)?.[0] ?? '';
+  const quoted = Object.fromEntries(Object.entries(vars).map(([name, value]) => [name, typeof value === 'string' ? frontValue(value) : value]));
+  return `${fill(front, quoted)}${fill(text.slice(front.length), vars)}`;
+}
+
 /** The content of a template, or null when it is not installed. */
 function readTemplate(templateRel) {
   if (pro?.readTemplate) return pro.readTemplate(SKILL_DIR, `templates/${templateRel}`);
@@ -204,7 +213,7 @@ function writeFromTemplate(templateRel, destination, vars, created, skipped, una
   if (fs.existsSync(destination)) { skipped.push(destination); return; }
   fs.mkdirSync(path.dirname(destination), { recursive: true });
   const source = vars.notes === false ? withoutNotes(template) : template;
-  fs.writeFileSync(destination, fill(destination.endsWith('.md') ? localize(source, vars.language) : source, vars));
+  fs.writeFileSync(destination, destination.endsWith('.md') ? fillDocument(localize(source, vars.language), vars) : fill(source, vars));
   created.push(destination);
 }
 
@@ -376,12 +385,24 @@ function writeIndex(root, config) {
   if (!fs.existsSync(readmeFile)) return 'requirements README not found; run init';
   const files = cases.length && pro?.overviewFiles ? pro.overviewFiles(cases, config.project, config.diagrams.language, config.docLanguage) : [];
   const keep = new Set(files.map((f) => f.name));
-  for (const stale of fs.readdirSync(reqDir).filter((f) => /^use-case(-overview|s-[a-z0-9_]+)\.(puml|mmd)$/.test(f) && !keep.has(f))) fs.rmSync(path.join(reqDir, stale));
+  removeStaleViews(reqDir, keep);
   for (const file of files) fs.writeFileSync(path.join(reqDir, file.name), file.content);
   fs.writeFileSync(readmeFile, applyIndex(fs.readFileSync(readmeFile, 'utf8'), useCaseBlock(cases, config, reqDir), config.docLanguage));
   tidyDocuments(base, config);
   extension.written({ root, config });
   return `${cases.length} use case(s), ${files.length} diagram source(s)`;
+}
+
+/** A use-case diagram that `index` generates, as its source or as a file rendered from it. */
+const GENERATED_VIEW = /^(use-case-overview|use-cases-[a-z0-9_]+)(?:(\.puml|\.mmd)|(?:-\d\d)?(?:\.preview\.png|\.png|\.svg))$/;
+
+/** Removes the generated views that are no longer written, with what was rendered from them. */
+function removeStaleViews(directory, keep) {
+  const kept = new Set([...keep].map((name) => name.replace(/\.\w+$/, '')));
+  for (const name of fs.readdirSync(directory)) {
+    const [, stem, source] = GENERATED_VIEW.exec(name) ?? [];
+    if (stem && (source ? !keep.has(name) : !kept.has(stem))) fs.rmSync(path.join(directory, name));
+  }
 }
 
 /** Takes the name of the tool out of the root page and, with `notes` off, the notes out of every document. */
@@ -551,7 +572,7 @@ function frontMatter(text) {
   if (!match) return data;
   for (const line of match[1].split(/\r?\n/)) {
     const pair = /^(\w+):\s*(.*)$/.exec(line);
-    if (pair) data[pair[1]] = pair[2].trim();
+    if (pair) data[pair[1]] = readValue(pair[2]);
   }
   return data;
 }
@@ -570,6 +591,25 @@ function absentCitations(config, text) {
   for (let dir = codeRoot; dir !== config.projectRoot && path.dirname(dir) !== dir && !path.relative(config.projectRoot, dir).startsWith('..'); dir = path.dirname(dir)) bases.push(dir);
   return [...new Set([...text.matchAll(CITED_FILE)].filter(([, cited, line]) => cited.includes('/') || line).map((match) => match[1]))]
     .filter((cited) => !bases.some((folder) => fs.existsSync(path.resolve(folder, cited))));
+}
+
+/** The warning about the elements of one diagram that are drawn without a name, if any. */
+function blankNameWarnings(where, source, mermaid) {
+  const ids = blankNames(source, mermaid);
+  return ids.length ? [`${where}: ${ids.length} element(s) drawn without a name (${ids.join(', ')}): write in each the name a reader would call it`] : [];
+}
+
+/** What PlantUML and Mermaid write in the pictures they draw, which other images lack. */
+const DRAWN = /<\?plantuml|data-diagram-type=|aria-roledescription=/;
+
+/** The files rendered from a diagram whose source is gone. */
+function orphanRenderings(base, embedded) {
+  return filesUnder(base, (file) => /(\.preview\.png|\.svg)$/.test(file)).filter((file) => {
+    const stem = file.replace(/(\.preview\.png|\.svg)$/, '');
+    const stems = [stem, stem.replace(/-\d\d$/, '')];
+    if (stems.some((one) => embedded.has(one) || ['.puml', '.plantuml', '.mmd'].some((ext) => fs.existsSync(`${one}${ext}`)))) return false;
+    return file.endsWith('.png') || DRAWN.test(fs.readFileSync(file, 'utf8'));
+  });
 }
 
 /**
@@ -595,7 +635,7 @@ function cmdCheck(root, config, flags, view) {
   if (trees.length > 1) lists.warnings.push(...compareTrees(root, trees));
 
   const { errors, warnings, advice, accepted } = lists;
-  report('check', { errors, warnings: [...warnings, ...accepted], ...(advice.length && { advice }) });
+  report('check', { errors, warnings, ...(accepted.length && { accepted: flags.all ? accepted : accepted.length }), ...(advice.length && { advice }) });
   if (errors.length || (flags.strict && warnings.length)) process.exitCode = 1;
 }
 
@@ -619,18 +659,22 @@ function checkTree(root, config, flags, view) {
     }
     const stem = file.replace(DIAGRAM_SOURCE, '');
     if (!fs.existsSync(`${stem}.svg`) && !fs.existsSync(`${stem}-01.svg`)) warnings.push(`${rel(root, file)}: no rendered SVG`);
+    warnings.push(...blankNameWarnings(rel(root, file), text, file.endsWith('.mmd')));
   }
 
   const embedded = new Set();
-  for (const { file, name } of extension.embedded(base)) {
+  for (const { file, name, source } of extension.embedded(base)) {
     const stem = path.join(path.dirname(file), name);
     embedded.add(stem);
     if (!fs.existsSync(`${stem}.svg`)) warnings.push(`${rel(root, file)}: no rendered SVG of its "${name}" diagram`);
+    warnings.push(...blankNameWarnings(`${rel(root, file)} (${name})`, source, false));
   }
+  for (const file of orphanRenderings(base, embedded)) warnings.push(`${rel(root, file)}: rendered file without a diagram source, delete it or restore the source`);
 
   const imageOrLink = /!?\[[^\]]*\]\(([^)\s]+)\)/g;
   for (const file of filesUnder(base, (f) => f.endsWith('.md'))) {
     const text = fs.readFileSync(file, 'utf8');
+    for (const { line, problem } of frontMatterProblems(text)) errors.push(`${rel(root, file)}:${line}: front matter is not valid YAML, ${problem}: put the value in double quotes`);
     let match;
     while ((match = imageOrLink.exec(text)) !== null) {
       const target = match[1].split('#')[0];

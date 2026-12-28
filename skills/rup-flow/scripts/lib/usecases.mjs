@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { readValue } from './frontmatter.mjs';
 import { anyOf, languageOf, t } from './language.mjs';
 
 export const INDEX_START = '<!-- use-cases:start -->';
@@ -23,7 +24,7 @@ function parseFront(text) {
   if (!match) return data;
   for (const line of match[1].split(/\r?\n/)) {
     const pair = /^([\w-]+):\s*(.*)$/.exec(line);
-    if (pair) data[pair[1]] = pair[2].trim().replace(/^"(.*)"$/, '$1');
+    if (pair) data[pair[1]] = readValue(pair[2]);
   }
   return data;
 }
@@ -36,15 +37,15 @@ function list(value) {
 const information = (text, key) => new RegExp(`^\\|[ \\t]*${anyOf(key)}[ \\t]*\\|([^|\\n]*)\\|`, 'm').exec(text)?.[1].trim() ?? '';
 
 /**
- * The names a document in another language than English shows for the actors and the package of a
- * card: those of its information table, or the identifiers of its front matter.
+ * The names a document shows for the actors and the package of a card. The actors are those of its
+ * information table when it names as many as the front matter, else the identifiers of the latter.
+ * The package is translated only in a language other than English.
  */
 export function shownNames(text, config, actors, pkg) {
-  const translated = languageOf(config.docLanguage) !== 'en';
-  const shown = translated ? list(information(text, 'actor')) : [];
+  const shown = list(information(text, 'actor'));
   return {
     shownActors: shown.length === actors.length ? shown : actors,
-    shownPackage: (translated && information(text, 'package')) || pkg,
+    shownPackage: (languageOf(config.docLanguage) !== 'en' && information(text, 'package')) || pkg,
   };
 }
 

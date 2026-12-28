@@ -33,8 +33,8 @@ export async function loadPro() {
  *   A name of the form `new <kind>` adds a kind to `new`. A built-in command cannot be replaced.
  * - `checks`: `[({ root, config, flags, errors, warnings, advice, accepted }) => void]`, run by
  *   `check` once for each documentation tree; they add to or rewrite the lists. `advice`, and
- *   `accepted`, printed among the warnings, never fail, not even with `--strict`. `config` also
- *   holds `projectRoot`, where the code is (`root` may be a temporary view of a line with a `base`),
+ *   `accepted`, one entry for each finding, never fail, not even with `--strict`: they are not
+ *   warnings, and `check` prints their number (`--all` lists them). `config` also holds `projectRoot`, where the code is (`root` may be a temporary view of a line with a `base`),
  *   `inherited`, the files of the view taken from the base, and `secondary` for the trees after the
  *   first. Synchronous.
  * - `written({ root, config })`: called after `init` or the index has written the documentation.

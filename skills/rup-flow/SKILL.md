@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs Node.js 18+ and a shell. Docker is optional and only renders diagrams. Works with any agent that reads Agent Skills or an instruction file (Claude, Codex, Gemini, Cursor, Copilot and others).
 metadata:
   author: hector-ae21
-  version: "1.5.0"
+  version: "1.6.0"
   homepage: https://hector-ae21.github.io/ai_rup-flow-docs/
 ---
 
