@@ -5,8 +5,8 @@ title: {{ucTitle}}
 actor: {{actor}}
 package: {{ucPackage}}
 status: draft
-origin: requirements
-sourceOfTruth: model
+origin: {{ucOrigin}}
+sourceOfTruth: {{ucSource}}
 requirement: {{requirement}}
 includes: {{ucIncludes}}
 extends: {{ucExtends}}

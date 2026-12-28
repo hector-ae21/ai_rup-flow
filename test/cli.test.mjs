@@ -122,3 +122,38 @@ test('init creates a project root that does not exist yet', () => {
   assert.equal(result.status, 0, result.stderr);
   assert.ok(fs.existsSync(path.join(root, 'rup.config.json')));
 });
+
+test('server accepts up, down and health only, and health starts nothing', () => {
+  const root = workspace();
+  const health = run(root, 'server', 'health', '--plantuml-url', 'http://127.0.0.1:1');
+  assert.equal(health.status, 1);
+  assert.match(health.stderr, /PlantUML server not usable at http:\/\/127\.0\.0\.1:1/);
+  for (const args of [['server'], ['server', 'status']]) {
+    const result = run(root, ...args);
+    assert.equal(result.status, 1, args.join(' '));
+    assert.match(result.stderr, /Use "server up", "server down" or "server health"/);
+  }
+});
+
+test('init keeps an absolute code root out of the config', () => {
+  const root = workspace();
+  const code = workspace();
+  assert.equal(run(root, 'init', '--code-root', code).status, 0);
+  const { codeRoot } = JSON.parse(fs.readFileSync(path.join(root, 'rup.config.json'), 'utf8'));
+  assert.equal(codeRoot, path.relative(root, code).split(path.sep).join('/'));
+});
+
+test('a use case takes its origin from the option or the config', () => {
+  const root = workspace();
+  run(root, 'init');
+  const card = (name) => fs.readFileSync(path.join(root, `docs/rup/01-requirements/use-cases/${name}/README.md`), 'utf8');
+  run(root, 'new', 'use-case', 'createOrder');
+  assert.match(card('createOrder'), /^origin: requirements\nsourceOfTruth: model$/m);
+  run(root, 'new', 'use-case', 'cancelOrder', '--origin', 'code');
+  assert.match(card('cancelOrder'), /^origin: code\nsourceOfTruth: code$/m);
+  const file = path.join(root, 'rup.config.json');
+  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), origin: 'code' }));
+  run(root, 'new', 'use-case', 'payOrder');
+  assert.match(card('payOrder'), /^origin: code$/m);
+  assert.equal(run(root, 'new', 'use-case', 'shipOrder', '--origin', 'guess').status, 1);
+});

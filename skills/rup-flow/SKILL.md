@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs Node.js 18+ and a shell. Docker is optional and only renders diagrams. Works with any agent that reads Agent Skills or an instruction file (Claude, Codex, Gemini, Cursor, Copilot and others).
 metadata:
   author: hector-ae21
-  version: "1.4.0"
+  version: "1.4.1"
   homepage: https://hector-ae21.github.io/ai_rup-flow-docs/
 ---
 
@@ -49,7 +49,7 @@ Commands work from the project root or any folder below it: the project is the n
 | Command | Effect |
 | --- | --- |
 | `RUP init [--out docs/rup] [--lang es] [--project name] [--code-root dir]` | Create `rup.config.json` and the documentation skeleton. `codeRoot` is `--code-root`, or `src` when that folder exists. Never overwrites. |
-| `RUP new use-case createOrder --title "Create order" --actor Admin --package Ordering --goal "..." [--includes a,b] [--extends c]` | Scaffold the requirements card and the specification diagram, and refresh the index. |
+| `RUP new use-case createOrder --title "Create order" --actor Admin --package Ordering --goal "..." [--includes a,b] [--extends c] [--origin code]` | Scaffold the requirements card and the specification diagram, and refresh the index. |
 | `RUP index` | Regenerate the use-case index table from the cards. Run it after editing a card's front matter. |
 | `RUP render [--path dir] [--force]` | Render every `.puml` through the PlantUML server to `.svg`. |
 | `RUP check [--strict]` | Structure, links and diagrams. |

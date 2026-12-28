@@ -6,7 +6,7 @@
 .puml  ──(POST /svg)──►  PlantUML server (Docker)  ──►  .svg next to the source
 ```
 
-Start the server once with `RUP server up`; check with `RUP health`; render with `RUP render`. Markdown references the SVG: `![Domain model](./domain-model-simple.svg)`. The server runs with the `SANDBOX` security profile, so diagrams must not use `!include` of files or URLs.
+Start the server once with `RUP server up`; check with `RUP server health`; render with `RUP render`. Markdown references the SVG: `![Domain model](./domain-model-simple.svg)`. The server runs with the `SANDBOX` security profile, so diagrams must not use `!include` of files or URLs.
 
 A file with several `@start…/@end…` blocks yields `name-01.svg`, `name-02.svg`.
 
