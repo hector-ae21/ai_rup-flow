@@ -53,4 +53,4 @@ PlantUML identifiers in English, no spaces (`as`), same names as in the model. T
 
 Trees of different languages share the file names, identifiers, ids, elements and relations of each diagram. Titles, display names (`"..." as Id`), relation labels and notes are written in the language of the tree.
 
-Translate every label except code names (identifiers, operations such as `name()`, routes, file and product names); `check` lists the labels of two or more words that a tree keeps as the primary one writes them.
+Translate every label except code names (identifiers, operations such as `name()`, routes, file and product names, and lists of single values such as `id / total(uuid)`); `check` lists the labels of two or more words that a tree keeps as the primary one writes them.

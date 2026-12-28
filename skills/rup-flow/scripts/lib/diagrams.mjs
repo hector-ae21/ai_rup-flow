@@ -149,7 +149,7 @@ export function valuesOf(labels) {
 /**
  * Whether a text holds two or more words of a language, once what belongs to code is left out:
  * calls such as `name()`, routes, identifiers in camelCase, PascalCase, snake_case or UPPER_CASE,
- * file names, stereotypes, command lines, lists of single words such as parameters, a value with
+ * file names, stereotypes, command lines, lists of single words such as parameters or `id / total`, a value with
  * its name such as `status open`, and names whose words are all capitalized.
  * @param {string} text
  * @param {Set<string>} [values] The words the same source passes as values.
@@ -162,7 +162,7 @@ export function isProse(text, values = new Set()) {
     .replace(/[\p{L}\p{N}_.]+\([^()]*\)/gu, ' ')
     .replace(/\{[^{}]*\}\S*/g, ' ');
   if (TOOLS.test(cleaned.trim().split(/\s+/)[0]) || /(?:^|[\s[])--[a-z]/.test(cleaned)) return false;
-  return cleaned.split(/[,;|]/).some((segment) => {
+  return cleaned.split(/[,;|]|\s\/\s/).some((segment) => {
     const words = segment.split(/[\s()[\]"“”«»<>]+/)
       .map((part) => part.replace(/^[.:!?¿¡'’*-]+|[.:!?'’*-]+$/g, ''))
       .filter((part) => WORD.test(part) && !/.\p{Lu}/u.test(part));

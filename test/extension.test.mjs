@@ -129,4 +129,6 @@ test('the init hook changes what init writes and stores, and embedded diagrams a
   assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'rup.config.json'), 'utf8')).size, 'small');
   assert.ok(!fs.existsSync(path.join(root, 'docs/rup/02-analysis/README.md')));
   assert.match(run(cli, root, 'check').stdout, /no rendered SVG of its "flow" diagram/);
+  for (const number of ['01', '02']) fs.writeFileSync(path.join(root, `docs/rup/flow-${number}.svg`), '<svg/>');
+  assert.doesNotMatch(run(cli, root, 'check').stdout, /no rendered SVG of its "flow" diagram/);
 });

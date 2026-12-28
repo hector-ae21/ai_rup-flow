@@ -47,10 +47,10 @@ test('check reports the elements without a name', () => {
 });
 
 test('code is not prose, and words of a language are', () => {
-  for (const code of ['createOrder(data)', 'GET /v1/orders/{id}', 'ORDER_PLACED', 'order-line.ts', '<<include>>', 'OrderController', 'Spring Boot', 'id, sections', 'prisma migrate deploy', 'orders --id <id> --status <status>', 'approve | reject']) {
+  for (const code of ['createOrder(data)', 'GET /v1/orders/{id}', 'ORDER_PLACED', 'order-line.ts', '<<include>>', 'OrderController', 'Spring Boot', 'id, sections', 'prisma migrate deploy', 'orders --id <id> --status <status>', 'approve | reject', 'code / name / id(uuid)', 'open / closed']) {
     assert.equal(isProse(code), false, code);
   }
-  for (const text of ['Container platform (Compose or Kubernetes)', 'order still waiting?', 'lock; keep each part once', 'order refused']) {
+  for (const text of ['Container platform (Compose or Kubernetes)', 'order still waiting?', 'lock; keep each part once', 'order refused', 'add / remove order lines']) {
     assert.equal(isProse(text), true, text);
   }
   const labels = labelsOf('list -> api : status, page\npage -> list : status open');

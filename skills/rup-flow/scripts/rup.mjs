@@ -666,7 +666,7 @@ function checkTree(root, config, flags, view) {
   for (const { file, name, source } of extension.embedded(base)) {
     const stem = path.join(path.dirname(file), name);
     embedded.add(stem);
-    if (!fs.existsSync(`${stem}.svg`)) warnings.push(`${rel(root, file)}: no rendered SVG of its "${name}" diagram`);
+    if (!fs.existsSync(`${stem}.svg`) && !fs.existsSync(`${stem}-01.svg`)) warnings.push(`${rel(root, file)}: no rendered SVG of its "${name}" diagram`);
     warnings.push(...blankNameWarnings(`${rel(root, file)} (${name})`, source, false));
   }
   for (const file of orphanRenderings(base, embedded)) warnings.push(`${rel(root, file)}: rendered file without a diagram source, delete it or restore the source`);
