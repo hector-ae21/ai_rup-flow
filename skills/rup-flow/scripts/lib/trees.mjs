@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { isProse, labelsOf, valuesOf } from './diagrams.mjs';
 
 const DOCUMENT = /\.(md|puml|plantuml|mmd|csv)$/;
 const SOURCE = /\.(puml|plantuml|mmd)$/;
@@ -161,11 +162,39 @@ function tableRows(text) {
   return tables;
 }
 
+/** The cells of the tables of a document, but for the columns that hold names of tests, which are code. */
+function cellsOf(text) {
+  const found = [];
+  let tests = null;
+  for (const line of text.replace(/^```[\s\S]*?^```/gm, '').split('\n')) {
+    if (!line.startsWith('|')) { tests = null; continue; }
+    const cells = line.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').split('|').map((cell) => cell.trim());
+    if (tests === null) tests = new Set(cells.flatMap((cell, at) => (/^(test|prueba)$/i.test(cell) ? [at] : [])));
+    found.push(...cells.filter((_, at) => !tests.has(at)).flatMap((cell) => cell.split(/<br\s*\/?>/)));
+  }
+  return found;
+}
+
+/** The texts of a document a reader sees in its diagrams and tables, without what is code. */
+function proseOf(name, text) {
+  const sources = SOURCE.test(name) ? [text] : [...text.matchAll(/^```plantuml[ \t]+[a-z][a-z0-9-]*[ \t]*\n([\s\S]*?)\n```/gm)].map((match) => match[1]);
+  const drawn = sources.flatMap((source) => {
+    const labels = labelsOf(source);
+    const values = valuesOf(labels);
+    return labels.filter((label) => isProse(label, values));
+  });
+  return new Set([...drawn, ...(name.endsWith('.md') ? cellsOf(text).filter((cell) => isProse(cell)) : [])]);
+}
+
+/** The first two letters of a language code, so that `es` and `es-ES` count as one language. */
+const spoken = (docLanguage) => String(docLanguage).slice(0, 2).toLowerCase();
+
 /**
  * How the trees of the languages of one project differ from the primary one: documents,
- * identifiers, diagrams and rows of tables. Words are translations and are not compared.
+ * identifiers, diagrams and rows of tables; and the labels of two or more words that a tree of
+ * another language keeps as the primary one writes them.
  * @param {string} root
- * @param {{ outDir: string }[]} trees The primary tree first.
+ * @param {{ outDir: string, docLanguage: string }[]} trees The primary tree first.
  * @returns {string[]}
  */
 export function compareTrees(root, trees) {
@@ -189,6 +218,11 @@ export function compareTrees(root, trees) {
       if (JSON.stringify(drawn) !== JSON.stringify(redrawn)) {
         const count = (list) => list.map(([diagram, total]) => `${diagram ? `${diagram} ` : ''}${total}`).join(', ') || 'none';
         found.push(`${show(other, name)}: diagrams differ from ${primary.outDir}: relations ${count(redrawn)}, there ${count(drawn)}`);
+      }
+      if (spoken(primary.docLanguage) !== spoken(other.docLanguage)) {
+        const originals = proseOf(name, a);
+        const kept = [...proseOf(name, b)].filter((label) => originals.has(label));
+        if (kept.length) found.push(`${show(other, name)}: ${kept.length} label(s) of two or more words are the same as in ${primary.outDir}, such as ${kept.slice(0, 3).map((label) => `"${label}"`).join(', ')}: write them in the language of the tree`);
       }
       if (name.endsWith('.md')) {
         const [rows, translated] = [tableRows(a), tableRows(b)];
