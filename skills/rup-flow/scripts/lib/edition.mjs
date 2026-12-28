@@ -31,12 +31,17 @@ export async function loadPro() {
  *   overwrites and returns `{ created, skipped, unavailable }`, and `newUseCase(name, flags)`, which
  *   does what `new use-case` does except the index and returns `{ id, created, skipped, unavailable }`.
  *   A name of the form `new <kind>` adds a kind to `new`. A built-in command cannot be replaced.
- * - `checks`: `[({ root, config, flags, errors, warnings, advice }) => void]`, run by `check`; they
- *   add to or rewrite the lists. `advice` is printed and never fails, not even with `--strict`.
- *   Synchronous.
+ * - `checks`: `[({ root, config, flags, errors, warnings, advice, accepted }) => void]`, run by
+ *   `check` once for each documentation tree; they add to or rewrite the lists. `advice`, and
+ *   `accepted`, printed among the warnings, never fail, not even with `--strict`. `config` also
+ *   holds `projectRoot`, where the code is (`root` may be a temporary view of a line with a `base`),
+ *   `inherited`, the files of the view taken from the base, and `secondary` for the trees after the
+ *   first. Synchronous.
  * - `written({ root, config })`: called after `init` or the index has written the documentation.
+ * - `rendered({ root, config, base })`: returns the warnings `render` reports about the diagrams
+ *   under `base`.
  * - `transformIndex(block, { cases, config, requirementsDir })`: returns the generated use-case
- *   block that `index` writes and `check` compares.
+ *   block that `index` writes and `check` compares, in `config.docLanguage`.
  * - `useCaseFiles(plan, { vars, config })`: returns the templates `new use-case` writes, by
  *   discipline, as `[template, destination]` pairs.
  * - `init({ root, config, flags, plan, existing })`: returns `{ plan, settings, notes }`: the
@@ -47,7 +52,7 @@ export async function loadPro() {
  * - `templateVars(vars, { root, config })`: extra template variables; those of the CLI win.
  *
  * @param {object | null} module The module returned by `loadPro`.
- * @returns {{ commands: object, checks: Function[], written: Function, transformIndex: Function, useCaseFiles: Function, init: Function, embedded: Function, initFiles: string[][], templateVars: Function }}
+ * @returns {{ commands: object, checks: Function[], written: Function, rendered: Function, transformIndex: Function, useCaseFiles: Function, init: Function, embedded: Function, initFiles: string[][], templateVars: Function }}
  * The registrations, with a neutral default for each one that is missing.
  */
 export function extensionOf(module) {
@@ -55,6 +60,7 @@ export function extensionOf(module) {
     commands: {},
     checks: [],
     written: () => {},
+    rendered: () => [],
     transformIndex: (block) => block,
     useCaseFiles: (plan) => plan,
     init: ({ plan }) => ({ plan, settings: {}, notes: {} }),

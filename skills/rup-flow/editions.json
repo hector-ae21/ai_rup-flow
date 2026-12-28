@@ -61,6 +61,8 @@
       "items": [
         { "id": "cli", "title": "CLI: init, new use-case, index, render, check, instructions", "tier": "free" },
         { "id": "plantuml", "title": "PlantUML rendering through a local Docker server", "tier": "free" },
+        { "id": "languages", "title": "Documentation in English and Spanish, one project with a tree per language", "tier": "free" },
+        { "id": "lines", "title": "Product lines that inherit the documentation of a base", "tier": "free" },
         { "id": "themes", "title": "Eight palettes, custom colors and fonts", "tier": "pro" },
         { "id": "mermaid", "title": "Mermaid as a second diagram language", "tier": "pro" },
         { "id": "png", "title": "PNG previews", "tier": "pro" },

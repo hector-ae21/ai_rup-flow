@@ -71,6 +71,13 @@ node <skill-dir>/scripts/rup.mjs instructions --target cursor
 
 `instructions --list` shows every target.
 
+## Publishing the documentation
+
+The documents and diagrams do not name the tool, except for the quoted notes that point at rup-flow
+Pro. Set `"notes": false` in `rup.config.json` to leave them out: `index` removes those already
+written. Rendered diagrams use installed fonts (Verdana or DejaVu Sans), so they look the same when
+shown as images.
+
 ## rup-flow Pro
 
 rup-flow Pro adds design, code in both directions, traceability, audits, themes and an interactive

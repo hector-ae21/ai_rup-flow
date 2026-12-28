@@ -1,6 +1,6 @@
 # {{project}} — RUP documentation
 
-Generated with the free edition of `rup-flow`. Every diagram is a `.puml` source with its rendered `.svg` next to it.
+Every diagram is a `.puml` source with its rendered `.svg` next to it.
 
 | Discipline | Folder | Purpose |
 | --- | --- | --- |

@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs Node.js 18+ and a shell. Docker is optional and only renders diagrams. Works with any agent that reads Agent Skills or an instruction file (Claude, Codex, Gemini, Cursor, Copilot and others).
 metadata:
   author: hector-ae21
-  version: "1.4.1"
+  version: "1.5.0"
   homepage: https://hector-ae21.github.io/ai_rup-flow-docs/
 ---
 
@@ -25,7 +25,7 @@ requirements ──► domain model · use cases · analysis        (free)
 3. Never invent permissions, rules, states or attributes to make a document look complete.
 4. Output goes where the config says (`outDir` and `paths`). Do not hard-code folder names; resolve them from the config. A path given by the user in the request overrides the config for that run.
 5. Diagrams are `.puml` (PlantUML) sources rendered to `.svg` next to them. Markdown references the SVG with a relative path. Do not claim a diagram is rendered or visually checked unless you ran the render and looked at the result.
-6. Write documents in `docLanguage`; keep file names, IDs, front-matter keys and PlantUML identifiers in English.
+6. Write documents in `docLanguage`; keep file names, IDs, front-matter keys and PlantUML identifiers in English. `languages` and `base`: [how](references/languages-and-lines.md).
 7. Keep a single source of truth per artifact (`sourceOfTruth` in front matter).
 
 ## What this edition does not do

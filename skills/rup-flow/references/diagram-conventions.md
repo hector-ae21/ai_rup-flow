@@ -46,3 +46,7 @@ Use `top to bottom direction` by default. Use `left to right direction` only for
 ## Naming
 
 PlantUML identifiers in English, no spaces (`as`), same names as in the model. Titles inside diagrams are optional; the Markdown heading names the diagram.
+
+## Translated diagrams
+
+Trees of different languages share the file names, identifiers, ids, elements and relations of each diagram. Titles, display names (`"..." as Id`), relation labels and notes are written in the language of the tree.

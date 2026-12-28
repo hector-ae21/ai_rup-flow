@@ -14,8 +14,8 @@ sourceOfTruth: model
 
 ## Use cases
 
-<!-- rup-flow:use-cases:start -->
-<!-- rup-flow:use-cases:end -->
+<!-- use-cases:start -->
+<!-- use-cases:end -->
 
 The index is generated from the use-case cards by the `index` command. Edit the cards (front matter: `actor`, `package`, `includes`, `extends`), not this block.
 

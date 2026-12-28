@@ -50,10 +50,12 @@ The folders 03-design and 04-implementation, and the rest of 05-quality (profile
 | Key | Meaning |
 | --- | --- |
 | `outDir` | Root of the generated documentation, relative to the project root |
+| `languages`, `base` | [Languages and lines](languages-and-lines.md) |
 | `paths.*` | Folder name of each discipline under `outDir` |
 | `useCaseDir` | Subfolder that holds per-use-case folders |
 | `plantuml` | Address of the PlantUML server and its timeout |
 | `diagrams` | `plantuml` and `svg` in the free edition |
+| `notes` | `false` leaves the notes about other editions out of new documents; `index` removes those already written |
 | `ids.*` | Prefixes of the stable identifiers |
 
 Changing `paths` or `outDir` on an existing project means moving the folders and fixing links; do it as one explicit step.

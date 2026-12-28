@@ -39,7 +39,8 @@ test('the free index lists every use case in a table without diagrams', () => {
   assert.match(readme, /\| UC-001 \| \[Create order\]\(\.\/use-cases\/createOrder\/README\.md\) \| Customer \| Ordering \|/);
   assert.match(readme, /\| UC-002 \| \[Ship order\]/);
   assert.doesNotMatch(readme, /use-case-overview|use-cases-warehouse/);
-  assert.equal((readme.match(/rup-flow:use-cases:start/g) ?? []).length, 1);
+  assert.equal((readme.match(/<!-- use-cases:start -->/g) ?? []).length, 1);
+  assert.doesNotMatch(readme, /rup-flow:use-cases/);
   assert.deepEqual(fs.readdirSync(path.join(root, 'docs/rup/01-requirements')).filter((f) => f.endsWith('.puml')), []);
 });
 
@@ -55,10 +56,10 @@ test('the full index block, used by Pro, adds the realization columns and the di
 });
 
 test('applyIndex replaces the block in place or appends it', () => {
-  const block = '<!-- rup-flow:use-cases:start -->\nX\n<!-- rup-flow:use-cases:end -->';
+  const block = '<!-- use-cases:start -->\nX\n<!-- use-cases:end -->';
   const replaced = applyIndex(`# T\n\n## Use cases\n\n<!-- rup-flow:use-cases:start -->\nold\n<!-- rup-flow:use-cases:end -->\n\n## Next\n`, block);
   assert.match(replaced, /\nX\n/);
-  assert.doesNotMatch(replaced, /old/);
+  assert.doesNotMatch(replaced, /old|rup-flow/);
   assert.match(replaced, /## Next/);
   assert.match(applyIndex('# T\n', block), /## Use cases/);
 });
