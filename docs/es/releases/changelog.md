@@ -8,6 +8,13 @@ Cambios de la skill gratuita. El formato sigue [Keep a Changelog](https://keepac
 <a id="unreleased"></a>
 ## Sin publicar
 
+## 1.6.2
+
+<a id="changed-1-6-2"></a>
+### Cambiado
+
+- La documentación se trasladó a <https://docs.harrechea.dev/rup-flow/>, en inglés y español. Los enlaces del paquete apuntan allí.
+
 ## 1.6.1
 
 <a id="fixed-1-6-1"></a>

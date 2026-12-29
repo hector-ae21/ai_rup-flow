@@ -4,6 +4,12 @@ All notable changes of the free edition are documented here. The format follows 
 
 ## [Unreleased]
 
+## [1.6.2]
+
+### Changed
+
+- The documentation moved to <https://docs.harrechea.dev/rup-flow/>, in English and Spanish. The links of the package point there.
+
 ## [1.6.1]
 
 ### Fixed

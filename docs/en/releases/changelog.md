@@ -7,6 +7,13 @@ Changes of the free skill. The format follows [Keep a Changelog](https://keepach
 
 ## Unreleased
 
+## 1.6.2
+
+<a id="changed-1-6-2"></a>
+### Changed
+
+- The documentation moved to <https://docs.harrechea.dev/rup-flow/>, in English and Spanish. The links of the package point there.
+
 ## 1.6.1
 
 <a id="fixed-1-6-1"></a>
