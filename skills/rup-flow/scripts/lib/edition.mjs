@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const SKILL_NAME = path.basename(SKILL_DIR);
-export const PRO_URL = 'https://hector-ae21.github.io/ai_rup-flow-docs/latest/pro/';
+export const PRO_URL = 'https://docs.harrechea.dev/rup-flow/pro/';
 
 /** The version of the installed skill, read from SKILL.md. */
 export const VERSION = /^\s+version:\s*"?([^"\r\n]+)"?/m.exec(fs.readFileSync(path.join(SKILL_DIR, 'SKILL.md'), 'utf8'))?.[1] ?? 'unknown';

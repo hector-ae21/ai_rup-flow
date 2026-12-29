@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SKILL = path.join(ROOT, 'skills', 'rup-flow');
 const CLI = path.join(SKILL, 'scripts', 'rup.mjs');
-const PRO_PATH = 'ai_rup-flow-docs/latest/pro/';
+const PRO_PATH = 'docs.harrechea.dev/rup-flow/pro/';
 
 function run(...args) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'rup-flow-edition-'));

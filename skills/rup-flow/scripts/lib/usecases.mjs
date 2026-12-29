@@ -13,7 +13,7 @@ export const neutralText = (text) => text
 
 /** A document without the quoted notes that point at another edition. */
 export const withoutNotes = (text) => {
-  const next = text.replace(/^> [^\n]*(\{\{proUrl\}\}|ai_rup-flow-docs\/latest\/pro\/)[^\n]*\r?\n?(\r?\n)?/gm, '');
+  const next = text.replace(/^> [^\n]*(\{\{proUrl\}\}|docs\.harrechea\.dev\/rup-flow\/pro\/|ai_rup-flow-docs\/latest\/pro\/)[^\n]*\r?\n?(\r?\n)?/gm, '');
   return next === text ? text : next.replace(/(\r?\n)(\r?\n)+$/, '$1');
 };
 const DISCIPLINES = ['requirements', 'analysis', 'design', 'implementation'];

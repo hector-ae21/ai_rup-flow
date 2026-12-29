@@ -72,7 +72,11 @@ if (!skill.license) fail('SKILL.md: license is required for portable distributio
 const markdown = [...walk(ROOT)].filter((f) => f.endsWith('.md') && !/(^|[\\/])(node_modules|\.git|dist)[\\/]/.test(path.relative(ROOT, f)));
 const linkPattern = /\]\(([^)\s]+)\)/g;
 for (const file of markdown) {
-  const text = fs.readFileSync(file, 'utf8');
+  let text = fs.readFileSync(file, 'utf8');
+  // The pages of docs/ quote generated files inside code blocks: those are not links.
+  if (file.startsWith(path.join(ROOT, 'docs') + path.sep)) {
+    text = text.replace(/^([ \t]*)(`{3,})[\s\S]*?^\1\2[ \t]*$/gm, '');
+  }
   const isTemplate = [`${path.sep}templates${path.sep}`, `${path.sep}references${path.sep}`].some((p) => file.includes(p));
   let match;
   while ((match = linkPattern.exec(text)) !== null) {

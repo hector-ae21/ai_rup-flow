@@ -1,0 +1,137 @@
+---
+title: Temas
+description: Las ocho paletas de rup-flow Pro, cómo sobrescribir colores y fuentes, y por qué el código fuente de los diagramas nunca lleva colores.
+badge: pro
+since: "1.0"
+---
+
+El código fuente de los diagramas nunca lleva colores. Pro aplica el aspecto al dibujar,
+así que las fuentes se mantienen limpias y un solo cambio renueva el estilo de todo.
+Cambiar de paleta vuelve a dibujar todos los diagramas en el siguiente `render`.
+
+<a id="the-palettes"></a>
+## Las paletas
+
+| Preajuste | Carácter |
+| --- | --- |
+| `default` | Gris azulado neutro sobre blanco; seguro para cualquier documento |
+| `ocean` | Azules y verdes azulados |
+| `forest` | Verdes, sereno y de bajo contraste |
+| `sunset` | Naranjas y rojos cálidos |
+| `grape` | Morados |
+| `mono` | Escala de grises; se imprime bien en blanco y negro |
+| `dark` | Fondo oscuro, líneas claras |
+| `high-contrast` | Negro sobre blanco y amarillo, para accesibilidad |
+
+- ![Modelo de dominio en la paleta default](../../_assets/gallery/themes/default.svg)
+
+  default
+
+- ![Modelo de dominio en la paleta ocean](../../_assets/gallery/themes/ocean.svg)
+
+  ocean
+
+- ![Modelo de dominio en la paleta forest](../../_assets/gallery/themes/forest.svg)
+
+  forest
+
+- ![Modelo de dominio en la paleta sunset](../../_assets/gallery/themes/sunset.svg)
+
+  sunset
+
+- ![Modelo de dominio en la paleta grape](../../_assets/gallery/themes/grape.svg)
+
+  grape
+
+- ![Modelo de dominio en la paleta mono](../../_assets/gallery/themes/mono.svg)
+
+  mono
+
+- ![Modelo de dominio en la paleta dark](../../_assets/gallery/themes/dark.svg)
+
+  dark
+
+- ![Modelo de dominio en la paleta high-contrast](../../_assets/gallery/themes/high-contrast.svg)
+
+  high-contrast
+
+<a id="choosing"></a>
+## Elegir un tema
+
+```console
+RUP themes
+RUP render --theme ocean
+```
+
+O en `rup.config.json`:
+
+```json
+{ "theme": { "preset": "ocean" } }
+```
+
+<a id="your-own-colors"></a>
+## Tus propios colores
+
+Sobrescribe colores sueltos sobre un preajuste, en la configuración o con un flag:
+
+| Color | Qué pinta |
+| --- | --- |
+| `background` | La página del diagrama |
+| `text` | El texto |
+| `line` | Las líneas y flechas |
+| `border` | Los bordes de las cajas |
+| `primary` | Las cajas |
+| `secondary` | Los grupos y paquetes |
+| `accent` | Los resaltados |
+| `note` | Las notas |
+| `success` | Los caminos principales de una especificación (`-[bold]->`) |
+| `failure` | Los caminos de fallo (`-[dashed]->`) |
+| `cancel` | Los caminos de cancelación (`-[dotted]->`) |
+| `layers` | Las cajas View, Control, Model y External systems, en ese orden. Tres o cuatro colores; una lista de tres deja el color del preajuste para los sistemas externos |
+| `levels` | Exactamente cuatro colores, uno por nivel del modelo de dominio |
+| `stages` | Exactamente cinco colores, uno por etapa del [panel de estado](status.md): specified, analyzed, designed, implemented, tested. Desde Pro 1.6 |
+
+```json
+{ "theme": { "preset": "ocean", "colors": { "accent": "#0A7A5A" } } }
+```
+
+```console
+RUP render --theme ocean --color-accent "#0A7A5A"
+```
+
+Los colores deben ser `#RRGGBB`; un valor erróneo o un número incorrecto de colores en una lista
+detiene el renderizado con un mensaje.
+
+<a id="fonts-and-shape"></a>
+## Fuentes y forma
+
+| Ajuste | Flag | Valor por defecto |
+| --- | --- | --- |
+| `theme.font` | `--font` | Una pila sans-serif |
+| `theme.fontSize` | `--font-size` | `14` |
+| `theme.roundCorner` | ninguno | `6` |
+
+Desde 1.5.0, el SVG termina cada fuente tipográfica en una familia genérica, y una que el servidor
+PlantUML no tiene se deja fuera con un aviso; consulta
+[Renderiza](../guides/render-and-check.md#render). Desde Pro 2.1.0, las etiquetas de transición de los
+diagramas de estados se parten en líneas, salvo que la fuente fije `maxMessageSize`.
+
+<a id="rules-for-sources"></a>
+## Reglas para el código fuente
+
+- Nunca escribas en un diagrama colores, líneas de color `skinparam`, bloques init ni
+  colores `classDef` para darle estilo: eso anula la paleta.
+- En el modelo de dominio, cada paquete de nivel se etiqueta de `<<level1>>` a `<<level4>>`
+  en PlantUML (`:::level1` en Mermaid) y el renderizador lo colorea a partir de `levels`.
+- Los estereotipos como `<<boundary>>`, `<<control>>` y `<<entity>>` son contenido y se
+  quedan.
+- Las cajas de capa se etiquetan con `<<viewLayer>>`, `<<controlLayer>>`, `<<modelLayer>>`
+  y `<<externalLayer>>`. Esos estereotipos y los estilos de línea de una especificación son
+  lo que colorea el renderizador, así que consérvalos.
+- Los wireframes son diseños salt de PlantUML y no se les aplica tema.
+
+<a id="related"></a>
+## Relacionado
+
+[Mermaid y vistas PNG](mermaid.md) · [El explorador interactivo](explorer.md) ·
+[Configuración](../configuration/index.md)

@@ -1,0 +1,136 @@
+---
+title: Instalar rup-flow
+description: Instala la skill rup-flow, gratuita o Pro, en Claude, Codex, Gemini y cualquier otro agente.
+---
+
+Cada edición es una carpeta, `rup-flow` (gratuita) o `rup-flow-pro` (Pro), que
+colocas donde tu agente busca las skills. Son la misma skill: instala solo una de
+ellas en cada sitio, no las dos.
+
+<a id="check-the-runtime"></a>
+## Comprueba el entorno de ejecución
+
+```console
+node --version
+```
+
+La skill necesita Node.js 18 o posterior. Docker solo hace falta para dibujar diagramas (consulta
+[Dibujar y revisar diagramas](../guides/render-and-check.md)).
+
+<a id="install-from-github"></a>
+## Instala la edición gratuita desde GitHub
+
+La skill gratuita es pública en [ai_rup-flow](https://github.com/hector-ae21/ai_rup-flow), así
+que se puede instalar sin descargar ningún fichero. rup-flow Pro se instala desde su paquete.
+
+<!-- tabs -->
+
+#### Plugin de Claude Code
+
+```text
+/plugin marketplace add hector-ae21/ai_rup-flow
+/plugin install rup-flow@rup-flow
+```
+
+Después la skill está disponible como `/rup-flow:rup-flow`, y Claude también la carga
+cuando tu petición encaja con ella.
+
+#### npx skills
+
+```console
+npx skills add hector-ae21/ai_rup-flow
+```
+
+Instala la skill para cualquier agente que lea Agent Skills.
+
+<!-- /tabs -->
+
+<a id="get-the-package"></a>
+## Consigue el paquete
+
+| Edición | Fichero | De dónde sale |
+| --- | --- | --- |
+| **Free** | `rup-flow-free-<version>.zip` | La [ficha de rup-flow](https://www.agensi.io/skills/rup-flow-rup-documentation-from-requirements) |
+| **Pro** | `rup-flow-pro-<version>.zip` | La [ficha de rup-flow Pro](https://www.agensi.io/skills/rup-flow-pro-complete-rup-workflow-both-ways), consulta [Consigue Pro](../pro/get-pro.md) |
+
+La versión forma parte del nombre del fichero. Tras la instalación, `rup.mjs version` la
+muestra.
+
+<a id="put-it-where-your-agent-looks"></a>
+## Ponlo donde busca tu agente
+
+Descomprime de forma que la carpeta quede dentro de la carpeta de skills de tu agente.
+
+<!-- tabs -->
+
+#### Claude Code
+
+```console
+unzip rup-flow-free-1.6.1.zip -d ~/.claude/skills
+```
+
+Usa `.claude/skills` dentro de un proyecto para instalarla solo en ese proyecto. Después
+di «Usa rup-flow para ...» o ejecuta `/rup-flow`.
+
+#### Claude en la web
+
+En **Customize → Skills**, sube el ZIP. El sandbox web no puede acceder a un
+servidor PlantUML en tu máquina, así que allí los diagramas se quedan como fuentes `.puml`;
+renderízalos en local más tarde.
+
+#### Codex, Gemini CLI y otros
+
+```console
+unzip rup-flow-free-1.6.1.zip -d ~/.agents/skills
+```
+
+Los clientes que leen `.agents/skills` la detectan. Di «Usa rup-flow para ...».
+
+#### Cualquier otra carpeta
+
+Cada cliente indica en su documentación cuál es su carpeta de skills. Descomprime ahí:
+
+```console
+unzip rup-flow-free-1.6.1.zip -d <skills folder of your client>
+```
+
+<!-- /tabs -->
+
+En Windows, usa el explorador de archivos o `Expand-Archive`:
+
+```console
+Expand-Archive rup-flow-free-1.6.1.zip -DestinationPath $HOME\.claude\skills
+```
+
+<a id="agents-that-read-an-instruction-file"></a>
+## Agentes que leen un fichero de instrucciones
+
+Cursor, GitHub Copilot, Windsurf, Cline y muchos otros no cargan skills; leen
+un fichero de instrucciones. Después de descomprimir la skill en algún lugar del proyecto, escribe
+el fichero que lee el agente:
+
+```console
+node .agents/skills/rup-flow/scripts/rup.mjs instructions --target cursor
+```
+
+Consulta todos los destinos en [Agentes compatibles](compatible-agents.md).
+
+<a id="verify-the-installation"></a>
+## Verifica la instalación
+
+```console
+node <skills folder>/rup-flow/scripts/rup.mjs version
+node <skills folder>/rup-flow/scripts/rup.mjs editions
+```
+
+`version` muestra `rup-flow free 1.6.1` o `rup-flow Pro 2.2.1 (built on rup-flow
+free 1.6.1)`. `editions` enumera lo que incluye la instalación; la primera línea dice
+`free` o `Pro`.
+
+<a id="update"></a>
+## Actualizar
+
+Descomprime el paquete nuevo sobre la carpeta antigua o sustituye la carpeta. Una instalación
+como plugin o con `npx skills` se actualiza con la herramienta que la instaló. Tu
+documentación y `rup.config.json` están en tu proyecto y no se tocan. Consulta
+[Actualizar rup-flow](../releases/updating.md).

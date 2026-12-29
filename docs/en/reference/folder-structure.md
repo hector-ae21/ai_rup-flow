@@ -1,0 +1,131 @@
+---
+title: Folder structure
+description: The tree each edition generates and the purpose of each folder.
+---
+
+## Free edition
+
+```text
+<outDir>/                              default docs/rup
+├── README.md                          index
+├── 00-domain-model/
+│   ├── README.md                      dictionary and rules
+│   └── domain-model-simple.puml/.svg  entities and relations only
+├── 01-requirements/
+│   ├── README.md                      generated use-case index
+│   ├── actors.md
+│   ├── requirements.md                RF / RNF
+│   └── use-cases/<name>/
+│       ├── README.md                  card
+│       └── specification.puml/.svg    behaviour (source of truth)
+├── 02-analysis/
+│   ├── README.md
+│   └── class-diagram.puml/.svg
+└── 05-quality/
+    └── open-questions.md
+```
+
+A use case is named in camelCase (`createOrder`) and keeps that name as its folder.
+
+<a id="pro-edition-pro"></a>
+## Pro edition
+
+Pro writes the same tree and fills in the rest. New or fuller entries are marked.
+
+```text
+<outDir>/
+├── README.md                          index of the six disciplines
+├── 00-domain-model/
+│   ├── README.md                      levels of importance, dictionary, rules
+│   ├── domain-model.puml/.svg         ranked model, attributes, multiplicities   (Pro)
+│   ├── domain-model-simple.puml/.svg
+│   └── entity-states/                 lifecycle of entities                      (Pro)
+├── 01-requirements/
+│   ├── README.md                      use-case index and diagrams
+│   ├── use-case-overview.puml/.svg    general use-case diagram                   (Pro)
+│   ├── use-cases-package_<name>.puml  per package, above 12 use cases    (Pro)
+│   ├── use-cases-<actor>.puml/.svg    one per actor when there are several      (Pro)
+│   ├── context-<actor>.puml/.svg      situations of an actor and its use cases   (Pro)
+│   ├── operations.csv                 operations per entity                      (Pro)
+│   ├── actors.md
+│   ├── requirements.md
+│   └── use-cases/<name>/
+│       ├── README.md
+│       ├── specification.puml/.svg
+│       └── wireframes.puml/.svg       interface prototype                        (Pro)
+├── 02-analysis/
+│   ├── README.md
+│   ├── class-diagram.puml/.svg
+│   └── use-cases/<name>/              analysis card and collaboration            (Pro)
+├── 03-design/                                                                    (Pro)
+│   ├── README.md
+│   ├── class-diagram.puml/.svg
+│   ├── project-configuration.md
+│   ├── data-model/, components/, deployment/
+│   └── use-cases/<name>/              design card and sequence
+├── 04-implementation/                                                            (Pro)
+│   ├── README.md
+│   ├── code-map.md                    model element to code location
+│   ├── code-inventory.json            from `scan --write`
+│   └── use-cases/<name>/README.md     code and tests of one use case
+└── 05-quality/
+    ├── README.md                      index of the quality documents           (Pro)
+    ├── project-profile.md             objective, constraints, stack            (Pro)
+    ├── traceability.csv               requirement to code and test              (Pro)
+    ├── open-questions.md
+    ├── status/                        status panel, from "status"              (Pro)
+    ├── entry-points.csv               entry points without a card claim          (Pro)
+    ├── audit.md                       findings with evidence                    (Pro)
+    └── decisions/DEC-001-*.md         decision records                          (Pro)
+```
+
+The numbering is kept in both editions, so a project moves to Pro without renaming
+anything. See [The complete documentation set](../pro/documentation-set.md).
+
+Since Pro 2.0 the tree above is that of the `complete` and `large`
+[profiles](../pro/profiles.md), which also write `00-domain-model/glossary.md`,
+`01-requirements/vision.md` and, in `05-quality`, `risks.md`, `iterations.md` and
+`decision-log.md`. The `essential` profile writes a shorter tree:
+
+```text
+<outDir>/
+├── README.md
+├── 00-domain-model/
+│   ├── README.md                      dictionary and rules
+│   ├── domain-model.puml/.svg
+│   └── glossary.md
+├── 01-requirements/
+│   ├── README.md                      use-case index and diagrams
+│   ├── vision.md
+│   ├── actors.md
+│   ├── requirements.md
+│   └── use-cases/<name>/README.md     one file per use case
+└── 05-quality/
+    ├── code-inventory.json            from `scan --write`
+    ├── traceability.csv
+    └── open-questions.md
+```
+
+## Several languages and product lines
+
+Since 1.5.0, with [`languages`](../guides/languages-and-lines.md#languages) each language has its own
+copy of the tree above, in the folder the configuration names. With
+[`base`](../guides/languages-and-lines.md#lines) the folders of a product line hold only the documents
+that differ from the base.
+
+## What each folder is for
+
+| Folder | Purpose |
+| --- | --- |
+| `00-domain-model` | The business concepts, their definitions and the rules that constrain them |
+| `01-requirements` | Who uses the system, what it must do, and each use case as a card plus a specification |
+| `02-analysis` | The first software structure: boundary, control and entity classes |
+| `03-design` **Pro** | Design classes, sequences, data model, components, deployment |
+| `04-implementation` **Pro** | Where each model element lives in code, and its tests |
+| `05-quality` | What is unknown (free); profile, traceability, audits and decisions (Pro) |
+
+## Sources and renders
+
+Every diagram is a `.puml` source with its `.svg` next to it. Markdown links to the
+SVG with a relative path. `.rup-render-state.json` in the documentation directory
+records the last render so unchanged diagrams are skipped.

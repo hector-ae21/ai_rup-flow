@@ -33,4 +33,4 @@ Business concepts of a small online shop where customers place orders for produc
 | RN-002 | A line quantity does not exceed the product stock | OrderLine, Product | confirmed |
 | RN-003 | The unit price of a line is the product price at the time of ordering | OrderLine, Product | assumed |
 
-> The ranked domain model (levels of importance, attributes, multiplicities) and the entity lifecycles are part of [rup-flow Pro](https://hector-ae21.github.io/ai_rup-flow-docs/latest/pro/).
+> The ranked domain model (levels of importance, attributes, multiplicities) and the entity lifecycles are part of [rup-flow Pro](https://docs.harrechea.dev/rup-flow/pro/).

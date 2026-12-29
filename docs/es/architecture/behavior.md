@@ -1,0 +1,74 @@
+---
+title: Comportamiento en ejecución
+description: Qué ocurre, paso a paso, cuando el agente añade un caso de uso, renderiza los diagramas y arranca la CLI.
+---
+
+Tres escenarios muestran cómo cooperan las piezas. Cada uno es una regla en la que puedes
+confiar.
+
+<a id="adding-a-use-case"></a>
+## Añadir un caso de uso
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../_assets/diagrams/new-use-case-dark.svg">
+  <img alt="Secuencia: la persona pide un caso de uso, el agente ejecuta new use-case, la CLI elige el siguiente identificador, escribe los ficheros que faltan y actualiza el índice, el agente rellena la ficha, ejecuta check e informa de lo que ha hecho" src="../../_assets/diagrams/new-use-case-light.svg">
+</picture>
+
+[Abrir el código PlantUML](../../_assets/diagrams/sources/new-use-case.puml)
+
+1. La persona describe el caso de uso en lenguaje corriente.
+2. El agente ejecuta `new use-case` con lo que sabe: actor, paquete, objetivo.
+3. La CLI elige el siguiente identificador libre leyendo las fichas existentes, escribe solo
+   los ficheros que todavía no existen y regenera el índice a partir de las fichas.
+4. El agente rellena la ficha a partir de lo que ha dicho la persona. Todo lo que la persona
+   no haya dicho se convierte en una pregunta abierta.
+5. El agente ejecuta `check` e informa de los ficheros, de las preguntas abiertas y de lo que
+   no se ha comprobado.
+
+De aquí se siguen dos propiedades. Ejecutar el comando dos veces nunca sobrescribe el
+trabajo, porque los ficheros existentes se omiten. Y el índice siempre se deriva de las
+fichas, nunca se edita a mano.
+
+<a id="rendering-diagrams"></a>
+## Renderizar diagramas
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../_assets/diagrams/render-dark.svg">
+  <img alt="Secuencia: la CLI busca todos los fuentes, envía al servidor PlantUML cada uno que no esté al día, escribe el SVG junto al fuente si va bien y anota el diagrama como fallido si hay un error; después registra el estado del renderizado y sale con código 1 si algo ha fallado" src="../../_assets/diagrams/render-light.svg">
+</picture>
+
+[Abrir el código PlantUML](../../_assets/diagrams/sources/render.puml)
+
+- Un diagrama está al día cuando su SVG es más reciente que su fuente; `--force` lo vuelve a
+  dibujar todo, y un cambio de paleta lo hace automáticamente.
+- El fallo de un diagrama nunca detiene a los demás. El informe enumera lo que se ha
+  dibujado, lo que se ha omitido y lo que ha fallado, y el código de salida es `1` cuando
+  algo ha fallado.
+- El SVG se escribe en un fichero temporal y después se mueve a su sitio, así que una
+  ejecución interrumpida nunca deja media imagen.
+
+<a id="starting-the-cli"></a>
+## Arrancar la CLI
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../_assets/diagrams/edition-loading-dark.svg">
+  <img alt="Actividad: la CLI arranca y comprueba si existe la entrada de Pro; si existe, carga la extensión Pro; si no, es la edición gratuita y se detiene con un aviso de Pro cuando el comando o la opción necesitan Pro; en ambos casos escribe el informe" src="../../_assets/diagrams/edition-loading-light.svg">
+</picture>
+
+[Abrir el código PlantUML](../../_assets/diagrams/sources/edition-loading.puml)
+
+La edición se decide una sola vez, al arrancar, en función de un fichero. Un comando que
+necesita Pro nunca se ejecuta a medias en la edición gratuita: se detiene antes de hacer
+nada y dice qué parte falta.
+
+<a id="the-report"></a>
+## El informe
+
+Todos los comandos terminan con un informe: un título y después valores con su nombre y
+listas. Todos los comandos usan la misma forma, así que un agente puede leer cualquiera de
+ellos de la misma manera.
+
+<a id="related"></a>
+## Relacionado
+
+[Estructura](structure.md) · [Ediciones y punto de extensión](editions.md)

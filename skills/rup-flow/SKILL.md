@@ -6,7 +6,7 @@ compatibility: Needs Node.js 18+ and a shell. Docker is optional and only render
 metadata:
   author: hector-ae21
   version: "1.6.1"
-  homepage: https://hector-ae21.github.io/ai_rup-flow-docs/
+  homepage: https://docs.harrechea.dev/rup-flow/
 ---
 
 # rup-flow (free edition)
