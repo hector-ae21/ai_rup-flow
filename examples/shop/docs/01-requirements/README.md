@@ -29,4 +29,4 @@ The index is generated from the use-case cards by the `index` command. Edit the 
 - `specification.puml` is the behavioural source of truth of a use case: a statechart with the Actor/System conversation.
 - Each use-case folder holds `README.md` and `specification.puml`.
 
-> Use-case diagrams (general and per actor) and wireframes are part of [rup-flow Pro](https://hector-ae21.github.io/ai_rup-flow-docs/latest/pro/).
+> Use-case diagrams (general and per actor) and wireframes are part of [rup-flow Pro](https://docs.harrechea.dev/rup-flow/pro/).

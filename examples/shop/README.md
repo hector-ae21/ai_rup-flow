@@ -17,7 +17,7 @@ Start at [docs/README.md](docs/README.md). Things worth opening:
 | The analysis classes | [docs/02-analysis](docs/02-analysis/README.md) |
 | Provenance and unknowns kept honest | [open questions](docs/05-quality/open-questions.md) |
 
-The complete version of this example, with the ranked domain model, use-case diagrams, wireframes, collaborations, design, implementation cards, traceability and audit, is part of [rup-flow Pro](https://hector-ae21.github.io/ai_rup-flow-docs/latest/pro/).
+The complete version of this example, with the ranked domain model, use-case diagrams, wireframes, collaborations, design, implementation cards, traceability and audit, is part of [rup-flow Pro](https://docs.harrechea.dev/rup-flow/pro/).
 
 ## Reproduce and verify
 

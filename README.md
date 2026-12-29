@@ -8,7 +8,7 @@ rup-flow is an [Agent Skill](https://agentskills.io/specification) with a small 
 (Node.js, no dependencies). It does not invent what you did not say: every statement is marked
 **confirmed**, **assumed** or **open**, and unknown business rules become questions.
 
-Documentation: <https://hector-ae21.github.io/ai_rup-flow-docs/>
+Documentation: <https://docs.harrechea.dev/rup-flow/>
 
 ## Example
 
@@ -81,7 +81,7 @@ shown as images.
 ## rup-flow Pro
 
 rup-flow Pro adds design, code in both directions, traceability, audits, themes and an interactive
-explorer. See the [documentation](https://hector-ae21.github.io/ai_rup-flow-docs/latest/pro/).
+explorer. See the [documentation](https://docs.harrechea.dev/rup-flow/pro/).
 
 ## Compatibility
 

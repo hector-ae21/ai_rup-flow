@@ -11,4 +11,4 @@ Generated with the free edition of `rup-flow`. Every diagram is a `.puml` source
 
 Paths in this tree can be changed in `rup.config.json`; the folder names above are the defaults.
 
-> The free edition covers the first three disciplines at a basic level. rup-flow Pro adds the ranked domain model, use-case diagrams, collaborations, design, implementation, traceability, audits, code to RUP and RUP to code, themes and the interactive explorer: [rup-flow Pro](https://hector-ae21.github.io/ai_rup-flow-docs/latest/pro/).
+> The free edition covers the first three disciplines at a basic level. rup-flow Pro adds the ranked domain model, use-case diagrams, collaborations, design, implementation, traceability, audits, code to RUP and RUP to code, themes and the interactive explorer: [rup-flow Pro](https://docs.harrechea.dev/rup-flow/pro/).

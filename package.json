@@ -9,6 +9,7 @@
     "node": ">=18"
   },
   "scripts": {
+    "diagrams": "node tools/render-diagrams.mjs",
     "test": "node --test",
     "validate": "node tools/validate.mjs",
     "icon": "node tools/make-icon.mjs",

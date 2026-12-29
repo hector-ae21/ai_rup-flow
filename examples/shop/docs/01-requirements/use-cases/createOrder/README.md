@@ -75,4 +75,4 @@ Behaviour source of truth: [specification.puml](./specification.puml)
 | --- | --- |
 | Is payment part of this use case? See [Q-001](../../../05-quality/open-questions.md) | Postconditions |
 
-> Analysis, design and implementation cards, wireframes and traceability for this use case are part of [rup-flow Pro](https://hector-ae21.github.io/ai_rup-flow-docs/latest/pro/).
+> Analysis, design and implementation cards, wireframes and traceability for this use case are part of [rup-flow Pro](https://docs.harrechea.dev/rup-flow/pro/).

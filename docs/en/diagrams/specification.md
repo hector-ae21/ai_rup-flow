@@ -1,0 +1,34 @@
+---
+title: Use-case specification
+description: The statechart that holds the behaviour of a use case, how to draw it and how to read it.
+---
+
+The specification is the behaviour source of truth of a use case: a statechart
+of the conversation between the actor and the system. The card describes the
+same paths in words; if they diverge, the specification wins and the card is
+corrected.
+
+![Statechart of the createOrder() use case: CustomerTurn, OrderSummary, a decision and OrderPlaced, with the main path and two error paths back to the start](../../_assets/gallery/free/specification.svg)
+
+[Open the PlantUML source](../../_assets/gallery/free/sources/specification.puml)
+
+## Conventions
+
+- A composite state named after the use case; inner states say whose turn it is or what is shown.
+- Transitions are the events of the conversation, with a `<<choice>>` for each decision and the condition on every branch.
+- The line style and the label mark the path: `-[bold]->` main, `-[dashed]->` failure (label `error: ...`), `-[dotted]->` cancel (label `cancel`).
+- Conditions and system answers go in notes of one or two lines.
+- `skinparam linetype polyline`.
+
+## Checklist
+
+- The main flow reaches the goal and every step has a system response.
+- Every input and every precondition has a failure path.
+- The paths match the flows in the card.
+
+> [!PRO]
+> **In Pro**
+>
+> Pro adds the wireframes of the screens of the flow, the analysis
+> collaboration and the design sequence for the same use case, each linked from
+> the card. See the [catalogue](index.md).

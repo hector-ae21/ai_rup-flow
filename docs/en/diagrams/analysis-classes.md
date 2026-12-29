@@ -1,0 +1,31 @@
+---
+title: Analysis classes
+description: The boundary, control and entity classes of the analysis discipline.
+---
+
+The first software structure derived from the use cases: what the user touches
+(boundary), what coordinates (control) and what holds information (entity).
+
+![Analysis classes of the online shop: the create-order view, a controller and entities](../../_assets/gallery/free/analysis-classes.svg)
+
+[Open the PlantUML source](../../_assets/gallery/free/sources/analysis-classes.puml)
+
+## Stereotypes
+
+| Stereotype | Role |
+| --- | --- |
+| `<<boundary>>` | Interface between the actor and the system: a screen, an endpoint |
+| `<<control>>` | Coordination of one use case |
+| `<<entity>>` | Domain information, taken from the domain model |
+
+## Conventions
+
+- Arrows point down, from boundary to control to entity.
+- A control class coordinates the use cases of one entity, or one use case of several.
+- Entity names are the ones in the domain model.
+
+> [!PRO]
+> **In Pro**
+>
+> Pro adds one analysis collaboration per use case, with numbered messages,
+> and the analysis card that links it to the requirements and the design.

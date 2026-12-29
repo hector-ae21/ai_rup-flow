@@ -38,12 +38,12 @@ test('init leaves the Pro artifacts out and says so', () => {
   const root = workspace();
   const result = run(root, 'init');
   assert.match(result.stdout, /available in Pro: \d+ artifact/);
-  assert.match(result.stdout, /ai_rup-flow-docs/);
+  assert.match(result.stdout, /docs\.harrechea\.dev\/rup-flow\//);
   const base = path.join(root, 'docs/rup');
   for (const missing of ['00-domain-model/domain-model.puml', '03-design', '04-implementation', '05-quality/traceability.csv', '05-quality/audit.md']) {
     assert.ok(!fs.existsSync(path.join(base, missing)), `${missing} belongs to Pro`);
   }
-  assert.match(fs.readFileSync(path.join(base, 'README.md'), 'utf8'), /rup-flow Pro\]\(https:\/\/hector-ae21\.github\.io\/ai_rup-flow-docs\/latest\/pro\//);
+  assert.match(fs.readFileSync(path.join(base, 'README.md'), 'utf8'), /rup-flow Pro\]\(https:\/\/docs\.harrechea\.dev\/rup-flow\/pro\//);
 });
 
 test('custom folder names from the config are honoured', () => {

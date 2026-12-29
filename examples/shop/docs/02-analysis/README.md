@@ -13,4 +13,4 @@ sourceOfTruth: model
 
 Stereotypes: `<<boundary>>` interface, `<<control>>` coordination, `<<entity>>` domain information.
 
-> Use-case realizations (collaboration diagrams and analysis cards) are part of [rup-flow Pro](https://hector-ae21.github.io/ai_rup-flow-docs/latest/pro/).
+> Use-case realizations (collaboration diagrams and analysis cards) are part of [rup-flow Pro](https://docs.harrechea.dev/rup-flow/pro/).

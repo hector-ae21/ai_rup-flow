@@ -127,7 +127,7 @@ All notable changes of the free edition are documented here. The format follows 
 
 ### Fixed
 
-- The documentation moved to <https://hector-ae21.github.io/ai_rup-flow-docs/>: the links in the skill, the messages and the generated documents point there.
+- The documentation moved to <https://docs.harrechea.dev/rup-flow/>: the links in the skill, the messages and the generated documents point there.
 - Questions about privacy go to the issues of this repository.
 
 ## [1.0.1]

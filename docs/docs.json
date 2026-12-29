@@ -1,0 +1,200 @@
+{
+  "slug": "rup-flow",
+  "title": "rup-flow",
+  "summary": {
+    "en": "Turn requirements into RUP documentation and code with any AI coding agent",
+    "es": "Convierte requisitos en documentación RUP y código con cualquier agente de IA para programar"
+  },
+  "brand": {
+    "mark": "brand/rup-flow-mark.png"
+  },
+  "theme": {
+    "light": {
+      "accent": "#1f5aa6",
+      "accentSoft": "#e3eefb",
+      "highlight": "#0a6a94",
+      "warm": "#4f8fd6"
+    },
+    "dark": {
+      "accent": "#8ec5ff",
+      "accentSoft": "#1a3358",
+      "highlight": "#7ddcf5",
+      "warm": "#4f8fd6"
+    },
+    "gradient": [
+      "#1e3a5f",
+      "#2f6bb3",
+      "#4f8fd6"
+    ]
+  },
+  "nav": [
+    {
+      "label": {
+        "en": "Home",
+        "es": "Inicio"
+      },
+      "icon": "house",
+      "page": "index",
+      "items": []
+    },
+    {
+      "label": {
+        "en": "Get started",
+        "es": "Primeros pasos"
+      },
+      "icon": "rocket",
+      "page": "getting-started/index",
+      "items": [
+        "getting-started/installation",
+        "getting-started/compatible-agents",
+        "getting-started/first-documentation",
+        "getting-started/how-it-works"
+      ]
+    },
+    {
+      "label": {
+        "en": "Guides",
+        "es": "Guías"
+      },
+      "icon": "compass",
+      "page": "guides/index",
+      "items": [
+        "guides/document-a-system",
+        "guides/use-cases",
+        "guides/render-and-check",
+        "guides/languages-and-lines",
+        "guides/troubleshooting"
+      ]
+    },
+    {
+      "label": {
+        "en": "Reference",
+        "es": "Referencia"
+      },
+      "icon": "book-open",
+      "page": "reference/index",
+      "items": [
+        "reference/cli",
+        "configuration/index",
+        "reference/folder-structure",
+        "reference/front-matter",
+        "reference/provenance"
+      ]
+    },
+    {
+      "label": {
+        "en": "Diagrams",
+        "es": "Diagramas"
+      },
+      "icon": "spline",
+      "page": "diagrams/index",
+      "items": [
+        "diagrams/domain-model-simple",
+        "diagrams/specification",
+        "diagrams/analysis-classes",
+        "diagrams/conventions"
+      ]
+    },
+    {
+      "label": {
+        "en": "Architecture",
+        "es": "Arquitectura"
+      },
+      "icon": "network",
+      "page": "architecture/index",
+      "items": [
+        "architecture/structure",
+        "architecture/behavior",
+        "architecture/editions",
+        "architecture/trust-and-data",
+        "architecture/decisions",
+        "architecture/delivery"
+      ]
+    },
+    {
+      "label": {
+        "en": "rup-flow Pro",
+        "es": "rup-flow Pro"
+      },
+      "icon": "sparkles",
+      "page": "pro/index",
+      "items": [
+        "pro/compare",
+        {
+          "label": {
+            "en": "Documentation",
+            "es": "Documentación"
+          },
+          "items": [
+            "pro/documentation-set",
+            "pro/profiles",
+            "pro/project-documents",
+            "pro/use-case-discovery",
+            "pro/use-case-cards",
+            "pro/single-file",
+            "pro/flow-tracing",
+            "pro/status",
+            "pro/naming",
+            "pro/diagrams-domain",
+            "pro/diagrams-requirements",
+            "pro/diagrams-design"
+          ]
+        },
+        {
+          "label": {
+            "en": "Code",
+            "es": "Código"
+          },
+          "items": [
+            "pro/code-to-rup",
+            "pro/rup-to-code",
+            "pro/sync-and-audit"
+          ]
+        },
+        {
+          "label": {
+            "en": "Look and navigation",
+            "es": "Aspecto y navegación"
+          },
+          "items": [
+            "pro/themes",
+            "pro/drawing-review",
+            "pro/mermaid",
+            "pro/explorer"
+          ]
+        },
+        {
+          "label": {
+            "en": "Extras",
+            "es": "Extras"
+          },
+          "items": [
+            "pro/packs",
+            "pro/secure-coding",
+            "pro/domain-libraries",
+            "pro/subagents"
+          ]
+        },
+        "pro/get-pro",
+        "pro/migration",
+        "pro/versions",
+        "pro/license-and-support"
+      ]
+    },
+    {
+      "label": {
+        "en": "Releases",
+        "es": "Versiones"
+      },
+      "icon": "tag",
+      "page": "releases/index",
+      "items": [
+        "releases/changelog",
+        "releases/versioning",
+        "releases/updating",
+        "contributing/index"
+      ]
+    }
+  ],
+  "redirects": {}
+}
