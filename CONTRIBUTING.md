@@ -27,6 +27,10 @@ node tools/package-web.mjs
 
 ## Rules
 
+- The CLI has no dependencies and runs with a plain Node.js 18+.
+- A change in what the CLI does needs a test.
+- What a capability outside this edition does is stop with a notice; it never fails silently.
+- What only one agent needs stays out of `skills/rup-flow/`: it goes in an adapter (`install.mjs`, or the targets of `instructions.mjs`).
 - `SKILL.md` stays short; detail goes in `references/`.
 - The `description` in `SKILL.md` is at most 200 characters; `npm run validate` enforces it.
 - A new template needs an entry in `init` or `new use-case` in `rup.mjs`, an entry in `editions.json` and a test.
