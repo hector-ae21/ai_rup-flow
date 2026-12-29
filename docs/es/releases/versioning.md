@@ -14,13 +14,13 @@ Tres números responden a tres preguntas distintas:
 
 ```console
 RUP version
-rup-flow free 1.6.1
+rup-flow free 1.6.2
 
 RUP version
 rup-flow Pro 2.2.1 (built on rup-flow free 1.6.1)
 ```
 
-El mismo número está en el nombre del paquete, `rup-flow-free-1.6.1.zip` o
+El mismo número está en el nombre del paquete, `rup-flow-free-1.6.2.zip` o
 `rup-flow-pro-2.2.1.zip`, y en `metadata.version` de `SKILL.md`.
 
 <a id="how-the-editions-map"></a>
